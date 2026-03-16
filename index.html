@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+      font-size: 13px;
+      color: #e0e0e0;
+      background: transparent;
+      user-select: none;
+      -webkit-app-region: no-drag;
+      overflow: hidden;
+    }
+
+    .container {
+      margin: 8px;
+      background: rgba(30, 30, 30, 0.95);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(20px);
+    }
+
+    .header {
+      padding: 14px 16px;
+      font-weight: 600;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.2px;
+    }
+
+    .last-deploy {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .last-deploy-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .last-deploy-time {
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+    }
+    .last-deploy-date {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .deployments {
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .deployments::-webkit-scrollbar { width: 6px; }
+    .deployments::-webkit-scrollbar-track { background: transparent; }
+    .deployments::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.15);
+      border-radius: 3px;
+    }
+
+    .deployment {
+      padding: 10px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .deployment:hover { background: rgba(255, 255, 255, 0.06); }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+    .status-dot.READY { background: #4caf50; box-shadow: 0 0 6px rgba(76,175,80,0.4); }
+    .status-dot.BUILDING { background: #ff9800; animation: pulse 1.5s ease-in-out infinite; }
+    .status-dot.QUEUED { background: #ff9800; opacity: 0.6; }
+    .status-dot.ERROR { background: #f44336; box-shadow: 0 0 6px rgba(244,67,54,0.4); }
+    .status-dot.CANCELED { background: #666; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 6px rgba(255,152,0,0.4); }
+      50% { opacity: 0.4; box-shadow: none; }
+    }
+
+    .deploy-info { flex: 1; min-width: 0; }
+    .deploy-name {
+      font-weight: 500;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deploy-meta {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .deploy-state {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .deploy-state.READY { color: #4caf50; }
+    .deploy-state.BUILDING { color: #ff9800; }
+    .deploy-state.QUEUED { color: #ff9800; }
+    .deploy-state.ERROR { color: #f44336; }
+    .deploy-state.CANCELED { color: #666; }
+
+    .deploy-commit {
+      font-size: 11px;
+      color: #666;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deploy-target {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      font-weight: 600;
+    }
+    .deploy-target.production {
+      background: rgba(76, 175, 80, 0.15);
+      color: #4caf50;
+      border: 1px solid rgba(76, 175, 80, 0.25);
+    }
+    .deploy-target.preview {
+      background: rgba(100, 100, 255, 0.12);
+      color: #8888ff;
+      border: 1px solid rgba(100, 100, 255, 0.2);
+    }
+
+    .build-timer {
+      font-size: 11px;
+      color: #ff9800;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    .promote-btn {
+      padding: 3px 8px;
+      background: rgba(76, 175, 80, 0.15);
+      color: #4caf50;
+      border: 1px solid rgba(76, 175, 80, 0.3);
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-top: 4px;
+      display: inline-block;
+    }
+    .promote-btn:hover {
+      background: rgba(76, 175, 80, 0.3);
+      border-color: rgba(76, 175, 80, 0.5);
+    }
+    .promote-btn:active { opacity: 0.7; }
+    .promote-btn.promoting {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: #666;
+    }
+    .empty-state-icon { font-size: 32px; margin-bottom: 12px; }
+    .empty-state-text { line-height: 1.5; font-size: 12px; }
+
+    .settings {
+      padding: 14px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: none;
+    }
+    .settings.open { display: block; }
+    .settings-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #666;
+      margin-bottom: 6px;
+    }
+    .token-row { display: flex; gap: 8px; }
+    .token-input {
+      flex: 1;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      color: #e0e0e0;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .token-input:focus { border-color: rgba(255, 255, 255, 0.25); }
+    .token-input::placeholder { color: #555; }
+    .btn {
+      padding: 6px 14px;
+      background: #fff;
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .token-status { font-size: 11px; color: #666; margin-top: 6px; }
+    .token-status.connected { color: #4caf50; }
+    .settings-hint {
+      font-size: 10px;
+      color: #555;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
+    .footer {
+      padding: 10px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+    .footer-link {
+      color: #666;
+      cursor: pointer;
+      transition: color 0.12s;
+      background: none;
+      border: none;
+      font: inherit;
+      padding: 0;
+    }
+    .footer-link:hover { color: #e0e0e0; }
+
+    .error-banner {
+      padding: 8px 16px;
+      background: rgba(244, 67, 54, 0.15);
+      color: #f44336;
+      font-size: 11px;
+      display: none;
+    }
+    .error-banner.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <span style="font-size:15px">&#9650;</span>
+      <span>Vercel Deployments</span>
+    </div>
+
+    <div id="error-banner" class="error-banner"></div>
+
+    <div id="last-deploy" class="last-deploy" style="display:none">
+      <div class="last-deploy-label">Last Deployment</div>
+      <div id="last-deploy-time" class="last-deploy-time"></div>
+      <div id="last-deploy-date" class="last-deploy-date"></div>
+    </div>
+
+    <div id="content" class="deployments"></div>
+
+    <div id="settings" class="settings">
+      <div class="settings-label">Vercel API Token</div>
+      <div class="token-row">
+        <input type="password" id="token-input" class="token-input" placeholder="paste token here...">
+        <button id="save-btn" class="btn">Save</button>
+      </div>
+      <div id="token-status" class="token-status"></div>
+      <div class="settings-hint">Generate at vercel.com &rarr; Settings &rarr; Tokens</div>
+    </div>
+
+    <div class="footer">
+      <button id="settings-btn" class="footer-link">Settings</button>
+      <button id="quit-btn" class="footer-link">Quit</button>
+    </div>
+  </div>
+
+  <script>
+    const content = document.getElementById('content');
+    const lastDeployEl = document.getElementById('last-deploy');
+    const lastDeployTime = document.getElementById('last-deploy-time');
+    const lastDeployDate = document.getElementById('last-deploy-date');
+    const errorBanner = document.getElementById('error-banner');
+    const settingsPanel = document.getElementById('settings');
+    const tokenInput = document.getElementById('token-input');
+    const tokenStatusEl = document.getElementById('token-status');
+
+    let currentDeployments = [];
+    let buildTimerInterval = null;
+
+    const STATE_LABELS = {
+      READY: 'Ready', BUILDING: 'Building', QUEUED: 'Queued',
+      ERROR: 'Error', CANCELED: 'Canceled'
+    };
+
+    // ─── Init ───
+    async function init() {
+      const status = await window.vercel.getTokenStatus();
+      if (status) {
+        tokenStatusEl.textContent = 'Connected: ' + status;
+        tokenStatusEl.className = 'token-status connected';
+      } else {
+        settingsPanel.classList.add('open');
+        showSetupState();
+      }
+      const deps = await window.vercel.getDeployments();
+      if (deps.length) renderDeployments(deps);
+    }
+    init();
+
+    // ─── Events from main process ───
+    window.vercel.onDeployments(function(deps) {
+      errorBanner.classList.remove('show');
+      renderDeployments(deps);
+    });
+
+    window.vercel.onError(function(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.add('show');
+    });
+
+    window.vercel.onWindowShown(async function() {
+      const deps = await window.vercel.getDeployments();
+      if (deps.length) renderDeployments(deps);
+    });
+
+    // ─── Button handlers ───
+    document.getElementById('save-btn').addEventListener('click', async function() {
+      const token = tokenInput.value.trim();
+      if (!token) return;
+      await window.vercel.saveToken(token);
+      tokenInput.value = '';
+      const status = await window.vercel.getTokenStatus();
+      tokenStatusEl.textContent = 'Connected: ' + status;
+      tokenStatusEl.className = 'token-status connected';
+    });
+
+    document.getElementById('settings-btn').addEventListener('click', function() {
+      settingsPanel.classList.toggle('open');
+    });
+
+    document.getElementById('quit-btn').addEventListener('click', function() {
+      window.vercel.quit();
+    });
+
+    // ─── DOM Rendering (safe, no innerHTML) ───
+    function showSetupState() {
+      content.replaceChildren();
+      var wrapper = document.createElement('div');
+      wrapper.className = 'empty-state';
+      var icon = document.createElement('div');
+      icon.className = 'empty-state-icon';
+      icon.textContent = '\u25B2';
+      var text = document.createElement('p');
+      text.className = 'empty-state-text';
+      text.textContent = 'Add your Vercel API token below to start monitoring deployments.';
+      wrapper.appendChild(icon);
+      wrapper.appendChild(text);
+      content.appendChild(wrapper);
+    }
+
+    function renderDeployments(deps) {
+      currentDeployments = deps;
+
+      // Last deployment banner
+      if (deps.length) {
+        lastDeployEl.style.display = '';
+        lastDeployTime.textContent = timeAgo(deps[0].created);
+        lastDeployDate.textContent = formatDate(deps[0].created);
+      }
+
+      // Clear old build timer
+      if (buildTimerInterval) {
+        clearInterval(buildTimerInterval);
+        buildTimerInterval = null;
+      }
+
+      // Build deployment list using safe DOM methods
+      content.replaceChildren();
+
+      deps.forEach(function(d) {
+        var row = document.createElement('div');
+        row.className = 'deployment';
+
+        // Status dot
+        var dot = document.createElement('div');
+        dot.className = 'status-dot ' + (d.state || '');
+        row.appendChild(dot);
+
+        // Info column
+        var info = document.createElement('div');
+        info.className = 'deploy-info';
+
+        // Name row with environment badge
+        var nameRow = document.createElement('div');
+        nameRow.style.cssText = 'display:flex;align-items:center;gap:6px';
+
+        var name = document.createElement('div');
+        name.className = 'deploy-name';
+        name.textContent = d.name || '';
+        nameRow.appendChild(name);
+
+        // Environment badge — production or preview
+        var envBadge = document.createElement('span');
+        var envType = d.target === 'production' ? 'production' : 'preview';
+        envBadge.className = 'deploy-target ' + envType;
+        envBadge.textContent = envType;
+        nameRow.appendChild(envBadge);
+
+        info.appendChild(nameRow);
+
+        // Meta row: state + time (or build timer)
+        var meta = document.createElement('div');
+        meta.className = 'deploy-meta';
+
+        var stateSpan = document.createElement('span');
+        stateSpan.className = 'deploy-state ' + (d.state || '');
+        stateSpan.textContent = STATE_LABELS[d.state] || d.state || '';
+        meta.appendChild(stateSpan);
+
+        var sep = document.createElement('span');
+        sep.textContent = '\u00B7';
+        meta.appendChild(sep);
+
+        if (d.state === 'BUILDING' || d.state === 'QUEUED') {
+          // Live build timer
+          var timer = document.createElement('span');
+          timer.className = 'build-timer';
+          timer.textContent = formatElapsed(d.created);
+          meta.appendChild(timer);
+
+          // Update every second
+          (function(timerEl, created) {
+            buildTimerInterval = setInterval(function() {
+              timerEl.textContent = formatElapsed(created);
+            }, 1000);
+          })(timer, d.created);
+        } else {
+          var timeSpan = document.createElement('span');
+          timeSpan.textContent = timeAgo(d.created);
+          meta.appendChild(timeSpan);
+        }
+
+        info.appendChild(meta);
+
+        // Commit message
+        if (d.meta && d.meta.githubCommitMessage) {
+          var commit = document.createElement('div');
+          commit.className = 'deploy-commit';
+          commit.textContent = d.meta.githubCommitMessage;
+          info.appendChild(commit);
+        }
+
+        // Promote button — only for preview deployments that are READY
+        if (d.state === 'READY' && d.target !== 'production') {
+          var promoteBtn = document.createElement('button');
+          promoteBtn.className = 'promote-btn';
+          promoteBtn.textContent = 'Promote to Production';
+          promoteBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            promoteBtn.textContent = 'Promoting...';
+            promoteBtn.classList.add('promoting');
+            window.vercel.promote(d.uid).then(function() {
+              promoteBtn.textContent = 'Promoted!';
+            }).catch(function(err) {
+              promoteBtn.textContent = 'Failed — retry';
+              promoteBtn.classList.remove('promoting');
+              console.error('Promote error:', err);
+            });
+          });
+          info.appendChild(promoteBtn);
+        }
+
+        row.appendChild(info);
+
+        // Click row to open in browser
+        row.addEventListener('click', function() {
+          if (d.inspectorUrl) window.vercel.openUrl(d.inspectorUrl);
+        });
+
+        content.appendChild(row);
+      });
+    }
+
+    // ─── Helpers ───
+    function timeAgo(ts) {
+      var s = Math.floor((Date.now() - ts) / 1000);
+      if (s < 60) return 'just now';
+      var m = Math.floor(s / 60);
+      if (m < 60) return m + 'm ago';
+      var h = Math.floor(m / 60);
+      if (h < 24) return h + 'h ago';
+      return Math.floor(h / 24) + 'd ago';
+    }
+
+    function formatDate(ts) {
+      return new Date(ts).toLocaleString('en-US', {
+        month: 'short', day: 'numeric',
+        hour: 'numeric', minute: '2-digit', hour12: true
+      });
+    }
+
+    function formatElapsed(startTs) {
+      var totalSec = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+      var min = Math.floor(totalSec / 60);
+      var sec = totalSec % 60;
+      return min + ':' + (sec < 10 ? '0' : '') + sec + ' elapsed';
+    }
+
+    // Refresh relative times every 30s
+    setInterval(function() {
+      if (currentDeployments.length) {
+        lastDeployTime.textContent = timeAgo(currentDeployments[0].created);
+      }
+    }, 30000);
+  </script>
+</body>
+</html>
