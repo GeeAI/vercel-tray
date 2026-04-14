@@ -4,55 +4,74 @@ const fs = require('fs');
 const zlib = require('zlib');
 const { execFile } = require('child_process');
 
-// ─── Constants ──────────────────────────────────────────
 const VERCEL_API = 'https://api.vercel.com';
 const POLL_MS = 10_000;
-const ICON_SIZE = 32; // @2x for Retina
+const ICON_SIZE = 32;
 const SOUNDS = {
   success: '/System/Library/Sounds/Glass.aiff',
   error: '/System/Library/Sounds/Sosumi.aiff'
 };
 
-// ─── State ──────────────────────────────────────────────
-let tray, mainWindow, pollTimer;
+const DEFAULT_SETTINGS = {
+  vercelToken: '',
+  dokployUrl: '',
+  dokployEmail: '',
+  dokployPassword: '',
+  dokployCookie: ''
+};
+
+const KNOWN_BUILD_STATES = new Set(['BUILDING', 'QUEUED']);
+const SUCCESS_STATES = new Set(['READY']);
+const ERROR_STATES = new Set(['ERROR']);
+
+let tray;
+let mainWindow;
+let pollTimer;
 let knownStates = new Map();
 let deployments = [];
 let settings;
 
-// ─── App Lifecycle ──────────────────────────────────────
 app.dock?.hide();
 app.whenReady().then(init);
-app.on('window-all-closed', e => e.preventDefault());
+app.on('window-all-closed', (event) => event.preventDefault());
 
 function init() {
   settings = loadSettings();
   createTray();
   createWindow();
-  if (settings.token) startPolling();
+  startPolling();
 }
 
-// ─── Settings Persistence ───────────────────────────────
 function settingsPath() {
   return path.join(app.getPath('userData'), 'settings.json');
 }
 
 function loadSettings() {
-  try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); }
-  catch { return { token: '' }; }
+  try {
+    const raw = JSON.parse(fs.readFileSync(settingsPath(), 'utf8'));
+    return {
+      ...DEFAULT_SETTINGS,
+      ...raw,
+      vercelToken: raw.vercelToken || raw.token || ''
+    };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
 }
 
-function saveSettingsToDisk(data) {
+function saveSettingsToDisk(nextSettings) {
   fs.mkdirSync(path.dirname(settingsPath()), { recursive: true });
-  fs.writeFileSync(settingsPath(), JSON.stringify(data, null, 2));
-  settings = data;
+  fs.writeFileSync(settingsPath(), JSON.stringify(nextSettings, null, 2));
+  settings = nextSettings;
 }
 
-// ─── PNG Icon Generation (zero dependencies) ────────────
 function crc32(buf) {
   let c = 0xFFFFFFFF;
   for (let i = 0; i < buf.length; i++) {
     c ^= buf[i];
-    for (let j = 0; j < 8; j++) c = (c >>> 1) ^ (c & 1 ? 0xEDB88320 : 0);
+    for (let j = 0; j < 8; j++) {
+      c = (c >>> 1) ^ (c & 1 ? 0xEDB88320 : 0);
+    }
   }
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
@@ -71,10 +90,11 @@ function createPng(w, h, rgba) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0);
   ihdr.writeUInt32BE(h, 4);
-  ihdr[8] = 8; ihdr[9] = 6; // 8-bit RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   const raw = Buffer.alloc(h * (1 + w * 4));
   for (let y = 0; y < h; y++) {
-    raw[y * (1 + w * 4)] = 0; // filter: none
+    raw[y * (1 + w * 4)] = 0;
     rgba.copy(raw, y * (1 + w * 4) + 1, y * w * 4, (y + 1) * w * 4);
   }
   return Buffer.concat([
@@ -86,8 +106,7 @@ function createPng(w, h, rgba) {
 }
 
 function createIcon(status) {
-  const s = ICON_SIZE;
-  const px = Buffer.alloc(s * s * 4);
+  const px = Buffer.alloc(ICON_SIZE * ICON_SIZE * 4);
   const colors = {
     idle: [140, 140, 140],
     success: [76, 175, 80],
@@ -95,11 +114,13 @@ function createIcon(status) {
     error: [244, 67, 54]
   };
   const [r, g, b] = colors[status] || colors.idle;
-  const cx = s / 2, cy = s / 2, radius = s / 2 - 4;
+  const cx = ICON_SIZE / 2;
+  const cy = ICON_SIZE / 2;
+  const radius = ICON_SIZE / 2 - 4;
 
-  for (let y = 0; y < s; y++) {
-    for (let x = 0; x < s; x++) {
-      const i = (y * s + x) * 4;
+  for (let y = 0; y < ICON_SIZE; y++) {
+    for (let x = 0; x < ICON_SIZE; x++) {
+      const i = (y * ICON_SIZE + x) * 4;
       const dist = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
       if (dist <= radius + 1) {
         const alpha = Math.max(0, Math.min(1, radius + 1 - dist));
@@ -111,16 +132,14 @@ function createIcon(status) {
     }
   }
 
-  const buf = createPng(s, s, px);
-  const img = nativeImage.createFromBuffer(buf, { scaleFactor: 2.0 });
+  const img = nativeImage.createFromBuffer(createPng(ICON_SIZE, ICON_SIZE, px), { scaleFactor: 2.0 });
   img.setTemplateImage(false);
   return img;
 }
 
-// ─── Tray ───────────────────────────────────────────────
 function createTray() {
   tray = new Tray(createIcon('idle'));
-  tray.setToolTip('Vercel Deployments');
+  tray.setToolTip('Deployments');
   tray.on('click', toggleWindow);
 }
 
@@ -129,11 +148,10 @@ function updateTray(status, lastTime) {
   tray.setTitle(lastTime ? ` ${timeAgo(lastTime)}` : '');
 }
 
-// ─── Window ─────────────────────────────────────────────
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 360,
-    height: 480,
+    width: 404,
+    height: 640,
     show: false,
     frame: false,
     resizable: false,
@@ -161,124 +179,481 @@ function toggleWindow() {
   mainWindow._clearHide();
   if (mainWindow.isVisible()) {
     mainWindow.hide();
-  } else {
-    positionWindow();
-    mainWindow.show();
-    mainWindow.focus();
-    mainWindow.webContents.send('window-shown');
+    return;
   }
+  positionWindow();
+  mainWindow.show();
+  mainWindow.focus();
+  mainWindow.webContents.send('window-shown');
 }
 
 function positionWindow() {
-  const tb = tray.getBounds();
-  const wb = mainWindow.getBounds();
+  const trayBounds = tray.getBounds();
+  const windowBounds = mainWindow.getBounds();
   mainWindow.setPosition(
-    Math.round(tb.x + tb.width / 2 - wb.width / 2),
-    tb.y + tb.height + 4
+    Math.round(trayBounds.x + trayBounds.width / 2 - windowBounds.width / 2),
+    trayBounds.y + trayBounds.height + 4
   );
 }
 
-// ─── Vercel API Polling ─────────────────────────────────
+function hasConfiguredProvider() {
+  return Boolean(settings.vercelToken || (settings.dokployUrl && settings.dokployEmail && settings.dokployPassword));
+}
+
 function startPolling() {
+  stopPolling();
   poll();
   pollTimer = setInterval(poll, POLL_MS);
 }
 
 function stopPolling() {
-  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (!pollTimer) {
+    return;
+  }
+  clearInterval(pollTimer);
+  pollTimer = null;
 }
 
 async function poll() {
-  if (!settings.token) return;
   try {
-    const res = await fetch(`${VERCEL_API}/v6/deployments?limit=20`, {
-      headers: { Authorization: `Bearer ${settings.token}` }
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    processDeployments(data.deployments || []);
-  } catch (err) {
-    console.error('Poll error:', err.message);
-    mainWindow?.webContents.send('error', err.message);
-  }
-}
+    if (!hasConfiguredProvider()) {
+      deployments = [];
+      updateTray('idle');
+      mainWindow?.webContents.send('deployments', deployments);
+      mainWindow?.webContents.send('error', '');
+      return;
+    }
 
-function processDeployments(deps) {
-  for (const d of deps) {
-    const prev = knownStates.get(d.uid);
-    if (prev && prev !== d.state) {
-      if (d.state === 'READY') {
-        notify(`${d.name} deployed`, 'Deployment successful — ready to review', 'success');
-      }
-      if (d.state === 'ERROR') {
-        notify(`${d.name} failed`, 'Deployment error — check logs', 'error');
+    const allDeployments = [];
+    const errors = [];
+
+    if (settings.vercelToken) {
+      try {
+        const vercelDeployments = await fetchVercelDeployments();
+        allDeployments.push(...vercelDeployments);
+      } catch (error) {
+        errors.push(`Vercel: ${error.message}`);
       }
     }
-    knownStates.set(d.uid, d.state);
+
+    if (settings.dokployUrl && settings.dokployEmail && settings.dokployPassword) {
+      try {
+        const dokployDeployments = await fetchDokployDeployments();
+        allDeployments.push(...dokployDeployments);
+      } catch (error) {
+        errors.push(`Dokploy: ${error.message}`);
+      }
+    }
+
+    allDeployments.sort((a, b) => b.created - a.created);
+    processDeployments(allDeployments);
+    mainWindow?.webContents.send('error', errors.join(' | '));
+  } catch (error) {
+    console.error('Poll error:', error);
+    mainWindow?.webContents.send('error', error.message || 'Polling failed');
   }
-
-  deployments = deps;
-
-  const building = deps.some(d => d.state === 'BUILDING' || d.state === 'QUEUED');
-  const status = building ? 'building'
-    : deps[0]?.state === 'READY' ? 'success'
-    : deps[0]?.state === 'ERROR' ? 'error'
-    : 'idle';
-
-  updateTray(status, deps[0]?.created);
-  mainWindow?.webContents.send('deployments', deps);
 }
 
-// ─── Notifications & Sound ──────────────────────────────
+async function fetchVercelDeployments() {
+  const res = await fetch(`${VERCEL_API}/v6/deployments?limit=20`, {
+    headers: {
+      Authorization: `Bearer ${settings.vercelToken}`
+    }
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  return (data.deployments || []).map(normalizeVercelDeployment).filter(Boolean);
+}
+
+function normalizeVercelDeployment(deployment) {
+  return {
+    id: `vercel:${deployment.uid}`,
+    provider: 'Vercel',
+    providerKey: 'vercel',
+    sourceId: deployment.uid,
+    projectId: deployment.projectId || deployment.name,
+    name: deployment.name || 'Unnamed deployment',
+    state: deployment.state,
+    created: Number(deployment.created) || Date.now(),
+    badgeText: deployment.target === 'production' ? 'production' : 'preview',
+    badgeTone: deployment.target === 'production' ? 'production' : 'preview',
+    detailText: deployment.meta?.githubCommitMessage || '',
+    subdetailText: '',
+    inspectorUrl: deployment.inspectorUrl || '',
+    promoteAvailable: deployment.state === 'READY' && deployment.target !== 'production'
+  };
+}
+
+async function fetchDokployDeployments() {
+  const sessionCookie = await ensureDokploySession();
+  let res = await fetchDokployEndpoint(sessionCookie);
+
+  if (res.status === 401) {
+    const refreshedCookie = await loginToDokploy();
+    res = await fetchDokployEndpoint(refreshedCookie);
+  }
+
+  if (!res.ok) {
+    const message = await safeErrorMessage(res);
+    throw new Error(message || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  if (!Array.isArray(data)) {
+    throw new Error('Unexpected deployment response');
+  }
+  return data.map((deployment) => normalizeDokployDeployment(settings.dokployUrl, deployment)).filter(Boolean);
+}
+
+async function fetchDokployEndpoint(cookieHeader) {
+  const { origin, referer } = dokployRequestContext();
+  return fetch(`${settings.dokployUrl}/api/deployment.allCentralized`, {
+    headers: {
+      Accept: 'application/json',
+      Origin: origin,
+      Referer: referer,
+      Cookie: cookieHeader
+    }
+  });
+}
+
+async function ensureDokploySession() {
+  if (settings.dokployCookie) {
+    return settings.dokployCookie;
+  }
+  return loginToDokploy();
+}
+
+async function loginToDokploy() {
+  const { origin, referer } = dokployRequestContext();
+  const res = await fetch(`${settings.dokployUrl}/api/auth/sign-in/email`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Origin: origin,
+      Referer: referer
+    },
+    body: JSON.stringify({
+      email: settings.dokployEmail,
+      password: settings.dokployPassword
+    })
+  });
+
+  const body = await safeJson(res);
+  if (!res.ok) {
+    throw new Error(body?.message || `Login failed (${res.status})`);
+  }
+  if (body?.twoFactorRedirect) {
+    throw new Error('2FA-protected Dokploy accounts are not supported yet');
+  }
+
+  const cookieHeader = extractCookieHeader(res.headers);
+  if (!cookieHeader) {
+    throw new Error('Dokploy login did not return a session cookie');
+  }
+
+  saveSettingsToDisk({ ...settings, dokployCookie: cookieHeader });
+  return cookieHeader;
+}
+
+function dokployRequestContext() {
+  const origin = sanitizeBaseUrl(settings.dokployUrl);
+  return {
+    origin,
+    referer: `${origin}/`
+  };
+}
+
+function normalizeDokployDeployment(baseUrl, deployment) {
+  const serviceInfo = getDokployServiceInfo(deployment);
+  const state = mapDokployState(deployment.status);
+  const created = Date.parse(deployment.createdAt || deployment.startedAt || '') || Date.now();
+  const detailText = '';
+  const subdetailText = getDokployMessage(deployment, serviceInfo.name);
+
+  return {
+    id: `dokploy:${deployment.deploymentId}`,
+    provider: 'Dokploy',
+    providerKey: 'dokploy',
+    sourceId: deployment.deploymentId,
+    name: serviceInfo.name || deployment.title || 'Deployment',
+    state,
+    created,
+    badgeText: serviceInfo.type,
+    badgeTone: serviceInfo.type === 'Compose' ? 'preview' : 'production',
+    detailText,
+    subdetailText: subdetailText === detailText ? '' : subdetailText,
+    inspectorUrl: serviceInfo.href ? `${baseUrl}${serviceInfo.href}` : '',
+    promoteAvailable: false
+  };
+}
+
+function getDokployMessage(deployment, serviceName) {
+  const title = (deployment.title || '').trim();
+  const description = (deployment.description || '').trim();
+
+  if (title && !isGenericDokployTitle(title) && title !== serviceName) {
+    return title;
+  }
+
+  if (description && !isDokployCommitHashDescription(description)) {
+    return description;
+  }
+
+  if (title && title !== serviceName) {
+    return title;
+  }
+
+  return '';
+}
+
+function isGenericDokployTitle(value) {
+  return /^(deployment|manual deployment|rebuild deployment|preview deployment|rebuild preview deployment|backup)$/i.test(value);
+}
+
+function isDokployCommitHashDescription(value) {
+  return /^commit:\s*[0-9a-f]{7,64}$/i.test(value);
+}
+
+function getDokployServiceInfo(deployment) {
+  const application = deployment.application;
+  const compose = deployment.compose;
+
+  if (application?.environment?.project && application.environment) {
+    return {
+      type: 'Application',
+      name: application.name,
+      projectName: application.environment.project.name,
+      environmentName: application.environment.name,
+      href: `/dashboard/project/${application.environment.project.projectId}/environment/${application.environment.environmentId}/services/application/${application.applicationId}`
+    };
+  }
+
+  if (compose?.environment?.project && compose.environment) {
+    return {
+      type: 'Compose',
+      name: compose.name,
+      projectName: compose.environment.project.name,
+      environmentName: compose.environment.name,
+      href: `/dashboard/project/${compose.environment.project.projectId}/environment/${compose.environment.environmentId}/services/compose/${compose.composeId}`
+    };
+  }
+
+  return {
+    type: 'Deploy',
+    name: deployment.title || 'Deployment',
+    projectName: '',
+    environmentName: '',
+    href: ''
+  };
+}
+
+function mapDokployState(status) {
+  switch (status) {
+    case 'running':
+      return 'BUILDING';
+    case 'done':
+      return 'READY';
+    case 'error':
+      return 'ERROR';
+    case 'cancelled':
+      return 'CANCELED';
+    default:
+      return 'QUEUED';
+  }
+}
+
+function processDeployments(nextDeployments) {
+  const nextKnownStates = new Map();
+
+  for (const deployment of nextDeployments) {
+    const prevState = knownStates.get(deployment.id);
+    if (prevState && prevState !== deployment.state) {
+      if (SUCCESS_STATES.has(deployment.state)) {
+        notify(`${deployment.provider}: ${deployment.name}`, 'Deployment successful — ready to review', 'success');
+      }
+      if (ERROR_STATES.has(deployment.state)) {
+        notify(`${deployment.provider}: ${deployment.name}`, 'Deployment failed — check logs', 'error');
+      }
+    }
+    nextKnownStates.set(deployment.id, deployment.state);
+  }
+
+  knownStates = nextKnownStates;
+  deployments = nextDeployments;
+
+  const hasBuilding = nextDeployments.some((deployment) => KNOWN_BUILD_STATES.has(deployment.state));
+  const latest = nextDeployments[0];
+  const trayStatus = hasBuilding
+    ? 'building'
+    : latest?.state === 'READY'
+      ? 'success'
+      : latest?.state === 'ERROR'
+        ? 'error'
+        : 'idle';
+
+  updateTray(trayStatus, latest?.created);
+  mainWindow?.webContents.send('deployments', deployments);
+}
+
 function notify(title, body, type) {
   new Notification({ title, body, silent: true }).show();
   const sound = SOUNDS[type];
-  if (sound) execFile('afplay', [sound]);
+  if (sound) {
+    execFile('afplay', [sound]);
+  }
 }
 
-// ─── IPC Handlers ───────────────────────────────────────
 ipcMain.handle('get-deployments', () => deployments);
 
-ipcMain.handle('get-token-status', () =>
-  settings.token ? `••••${settings.token.slice(-4)}` : ''
-);
+ipcMain.handle('get-settings-status', () => ({
+  vercel: settings.vercelToken ? `••••${settings.vercelToken.slice(-4)}` : '',
+  dokploy: settings.dokployUrl && settings.dokployEmail
+    ? `${safeHost(settings.dokployUrl)} • ${settings.dokployEmail}`
+    : ''
+}));
 
-ipcMain.handle('save-token', (_, token) => {
-  saveSettingsToDisk({ ...settings, token });
-  stopPolling();
+ipcMain.handle('get-settings-form', () => ({
+  vercelConfigured: Boolean(settings.vercelToken),
+  dokployUrl: settings.dokployUrl || '',
+  dokployEmail: settings.dokployEmail || '',
+  dokployConfigured: Boolean(settings.dokployUrl && settings.dokployEmail && settings.dokployPassword)
+}));
+
+ipcMain.handle('save-settings', async (_, updates) => {
+  const nextSettings = normalizeSettings(settings, updates);
+  saveSettingsToDisk(nextSettings);
   knownStates.clear();
+  deployments = [];
   startPolling();
   return true;
 });
 
 ipcMain.handle('promote', async (_, deploymentId) => {
-  const dep = deployments.find(d => d.uid === deploymentId);
-  if (!dep) throw new Error('Deployment not found');
-  const projectId = dep.projectId || dep.name;
-  const res = await fetch(`${VERCEL_API}/v1/projects/${projectId}/rollback/${deploymentId}`, {
+  const deployment = deployments.find((item) => item.id === deploymentId);
+  if (!deployment || deployment.providerKey !== 'vercel') {
+    throw new Error('Promotion is only available for Vercel preview deployments');
+  }
+
+  const res = await fetch(`${VERCEL_API}/v1/projects/${deployment.projectId}/rollback/${deployment.sourceId}`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${settings.token}`
+      Authorization: `Bearer ${settings.vercelToken}`
     }
   });
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`Promote failed (${res.status}): ${body}`);
   }
-  poll(); // refresh immediately
+  poll();
   return true;
 });
 
 ipcMain.handle('open-url', (_, url) => shell.openExternal(url));
 ipcMain.handle('quit', () => app.quit());
 
-// ─── Utilities ──────────────────────────────────────────
+function normalizeSettings(currentSettings, updates) {
+  const merged = {
+    ...currentSettings,
+    ...updates
+  };
+
+  if (merged.dokployUrl) {
+    merged.dokployUrl = sanitizeBaseUrl(merged.dokployUrl);
+  }
+
+  const previousDokployIdentity = [
+    currentSettings.dokployUrl,
+    currentSettings.dokployEmail,
+    currentSettings.dokployPassword
+  ].join('|');
+  const nextDokployIdentity = [
+    merged.dokployUrl,
+    merged.dokployEmail,
+    merged.dokployPassword
+  ].join('|');
+
+  if (previousDokployIdentity !== nextDokployIdentity || !merged.dokployUrl || !merged.dokployEmail || !merged.dokployPassword) {
+    merged.dokployCookie = '';
+  }
+
+  merged.vercelToken = (merged.vercelToken || '').trim();
+  merged.dokployEmail = (merged.dokployEmail || '').trim();
+  merged.dokployPassword = merged.dokployPassword || '';
+  merged.dokployUrl = merged.dokployUrl || '';
+
+  return merged;
+}
+
+function sanitizeBaseUrl(value) {
+  let parsed;
+  try {
+    parsed = new URL(value.trim());
+  } catch {
+    throw new Error('Dokploy URL must be a valid http(s) URL');
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('Dokploy URL must use http or https');
+  }
+  return parsed.origin;
+}
+
+function safeHost(value) {
+  try {
+    return new URL(value).host;
+  } catch {
+    return value;
+  }
+}
+
+function extractCookieHeader(headers) {
+  const setCookies = typeof headers.getSetCookie === 'function'
+    ? headers.getSetCookie()
+    : parseCombinedSetCookie(headers.get('set-cookie'));
+
+  const cookiePairs = setCookies
+    .map((cookie) => cookie.split(';')[0].trim())
+    .filter(Boolean);
+
+  return cookiePairs.join('; ');
+}
+
+function parseCombinedSetCookie(headerValue) {
+  if (!headerValue) {
+    return [];
+  }
+  return headerValue.split(/,(?=\s*[^;, ]+=)/);
+}
+
+async function safeJson(res) {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function safeErrorMessage(res) {
+  const body = await safeJson(res);
+  return body?.message || '';
+}
+
 function timeAgo(ts) {
-  const s = Math.floor((Date.now() - ts) / 1000);
-  if (s < 60) return 'just now';
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
+  const seconds = Math.floor((Date.now() - ts) / 1000);
+  if (seconds < 60) {
+    return 'just now';
+  }
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes}m ago`;
+  }
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    return `${hours}h ago`;
+  }
+  return `${Math.floor(hours / 24)}d ago`;
 }

@@ -1,548 +1,1615 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      --bg: rgba(12, 17, 27, 0.97);
+      --bg-soft: rgba(20, 26, 39, 0.94);
+      --bg-panel: rgba(16, 22, 34, 0.98);
+      --bg-input: rgba(255, 255, 255, 0.06);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --text: #f8fafc;
+      --text-soft: #d8e1ec;
+      --text-muted: #8ca0b8;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-blue: #60a5fa;
+      --accent-blue-soft: rgba(96, 165, 250, 0.16);
+      --warn: #f59e0b;
+      --danger: #f97316;
+      --shadow: 0 18px 40px rgba(2, 6, 23, 0.42);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --radius-xs: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+      font-family: "IBM Plex Sans", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 13px;
-      color: #e0e0e0;
+      line-height: 1.45;
+      color: var(--text);
       background: transparent;
       user-select: none;
       -webkit-app-region: no-drag;
       overflow: hidden;
+      text-rendering: optimizeLegibility;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      background: none;
+      color: inherit;
+      touch-action: manipulation;
+    }
+
+    input {
+      color: inherit;
+      background: none;
+      border: 0;
+      min-width: 0;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid rgba(96, 165, 250, 0.85);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
     .container {
-      margin: 8px;
-      background: rgba(30, 30, 30, 0.95);
-      border-radius: 12px;
+      position: relative;
+      height: calc(100vh - 12px);
+      margin: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0)),
+        linear-gradient(180deg, rgba(18, 24, 37, 0.98), rgba(10, 15, 24, 0.99)),
+        var(--bg);
+      backdrop-filter: blur(24px);
+      box-shadow: var(--shadow);
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(20px);
     }
 
     .header {
-      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 16px;
+      height: 16px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 5px;
+      transform: rotate(45deg);
+    }
+
+    .brand-mark::before {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(203, 213, 225, 0.45));
+    }
+
+    .brand-mark::after {
+      inset: 4px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.95), rgba(96, 165, 250, 0.82));
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.28);
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .title {
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      color: var(--text-muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+    }
+
+    .pill-btn:hover,
+    .pill-btn.is-open {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 24px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-row strong {
+      color: var(--text-soft);
       font-weight: 600;
-      font-size: 13px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .error-banner {
+      display: none;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(249, 115, 22, 0.28);
+      background: rgba(127, 29, 29, 0.3);
+      color: #fdba74;
+      font-size: 12px;
+    }
+
+    .error-banner.show {
+      display: block;
+    }
+
+    .popover {
+      display: none;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      box-shadow: var(--shadow);
+    }
+
+    .popover.open {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .popover-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+    }
+
+    .popover-copy {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .search-shell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+    }
+
+    .search-icon {
+      width: 10px;
+      height: 10px;
+      border: 2px solid var(--text-muted);
+      border-radius: 50%;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .search-icon::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      right: -4px;
+      bottom: -3px;
+      transform: rotate(45deg);
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 38px;
+    }
+
+    .search-input::placeholder,
+    .input-shell input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .filter-label {
+      color: var(--text-soft);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .segment-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+    }
+
+    .segment-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+    }
+
+    .segment-btn.is-active {
+      border-color: rgba(34, 197, 94, 0.44);
+      background: rgba(34, 197, 94, 0.16);
+      color: #dcfce7;
+    }
+
+    .segment-count {
+      min-width: 18px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      font-size: 10px;
+      line-height: 1.5;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reset-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .reset-btn {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .settings {
+      max-height: min(290px, 44vh);
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .settings::-webkit-scrollbar,
+    .deployments::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .settings::-webkit-scrollbar-track,
+    .deployments::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .settings::-webkit-scrollbar-thumb,
+    .deployments::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+    }
+
+    .provider-card {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.015));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .provider-card.connected {
+      border-color: rgba(34, 197, 94, 0.24);
+    }
+
+    .provider-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .provider-heading {
       display: flex;
       align-items: center;
       gap: 8px;
-      letter-spacing: -0.2px;
+      min-width: 0;
     }
 
-    .last-deploy {
-      padding: 12px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.02);
-    }
-    .last-deploy-label {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #666;
-      margin-bottom: 4px;
-    }
-    .last-deploy-time {
-      font-size: 14px;
-      font-weight: 500;
-      color: #fff;
-    }
-    .last-deploy-date {
+    .provider-copy {
+      color: var(--text-muted);
       font-size: 11px;
-      color: #888;
-      margin-top: 2px;
+    }
+
+    .connection-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-soft);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .connection-state::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    .provider-card.connected .connection-state {
+      background: rgba(34, 197, 94, 0.12);
+      color: #bbf7d0;
+    }
+
+    .provider-card.connected .connection-state::before {
+      background: var(--accent);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .field-label {
+      color: var(--text-soft);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .input-shell {
+      display: flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .input-shell:focus-within {
+      border-color: rgba(96, 165, 250, 0.46);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .input-shell input {
+      width: 100%;
+      min-height: 38px;
+    }
+
+    .save-btn {
+      min-width: 92px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-xs);
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.2), rgba(22, 163, 74, 0.16));
+      color: #f0fdf4;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .save-btn:hover {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.28), rgba(22, 163, 74, 0.2));
+    }
+
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .token-status {
+      min-height: 16px;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .token-status.connected {
+      color: #86efac;
+    }
+
+    .settings-hint {
+      color: var(--text-muted);
+      font-size: 11px;
     }
 
     .deployments {
-      max-height: 280px;
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
-    }
-    .deployments::-webkit-scrollbar { width: 6px; }
-    .deployments::-webkit-scrollbar-track { background: transparent; }
-    .deployments::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.15);
-      border-radius: 3px;
-    }
-
-    .deployment {
-      padding: 10px 16px;
       display: flex;
-      align-items: flex-start;
+      flex-direction: column;
       gap: 10px;
-      cursor: pointer;
-      transition: background 0.12s;
-    }
-    .deployment:hover { background: rgba(255, 255, 255, 0.06); }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      margin-top: 4px;
-      flex-shrink: 0;
-    }
-    .status-dot.READY { background: #4caf50; box-shadow: 0 0 6px rgba(76,175,80,0.4); }
-    .status-dot.BUILDING { background: #ff9800; animation: pulse 1.5s ease-in-out infinite; }
-    .status-dot.QUEUED { background: #ff9800; opacity: 0.6; }
-    .status-dot.ERROR { background: #f44336; box-shadow: 0 0 6px rgba(244,67,54,0.4); }
-    .status-dot.CANCELED { background: #666; }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 6px rgba(255,152,0,0.4); }
-      50% { opacity: 0.4; box-shadow: none; }
-    }
-
-    .deploy-info { flex: 1; min-width: 0; }
-    .deploy-name {
-      font-weight: 500;
-      font-size: 13px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .deploy-meta {
-      font-size: 11px;
-      color: #888;
-      margin-top: 2px;
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .deploy-state {
-      font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-    .deploy-state.READY { color: #4caf50; }
-    .deploy-state.BUILDING { color: #ff9800; }
-    .deploy-state.QUEUED { color: #ff9800; }
-    .deploy-state.ERROR { color: #f44336; }
-    .deploy-state.CANCELED { color: #666; }
-
-    .deploy-commit {
-      font-size: 11px;
-      color: #666;
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .deploy-target {
-      font-size: 9px;
-      padding: 2px 6px;
-      border-radius: 3px;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-      font-weight: 600;
-    }
-    .deploy-target.production {
-      background: rgba(76, 175, 80, 0.15);
-      color: #4caf50;
-      border: 1px solid rgba(76, 175, 80, 0.25);
-    }
-    .deploy-target.preview {
-      background: rgba(100, 100, 255, 0.12);
-      color: #8888ff;
-      border: 1px solid rgba(100, 100, 255, 0.2);
-    }
-
-    .build-timer {
-      font-size: 11px;
-      color: #ff9800;
-      font-variant-numeric: tabular-nums;
-      font-weight: 500;
-    }
-
-    .promote-btn {
-      padding: 3px 8px;
-      background: rgba(76, 175, 80, 0.15);
-      color: #4caf50;
-      border: 1px solid rgba(76, 175, 80, 0.3);
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      transition: all 0.15s;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-      margin-top: 4px;
-      display: inline-block;
-    }
-    .promote-btn:hover {
-      background: rgba(76, 175, 80, 0.3);
-      border-color: rgba(76, 175, 80, 0.5);
-    }
-    .promote-btn:active { opacity: 0.7; }
-    .promote-btn.promoting {
-      opacity: 0.5;
-      pointer-events: none;
+      padding-right: 4px;
     }
 
     .empty-state {
-      padding: 40px 20px;
+      padding: 26px 18px;
+      border-radius: var(--radius);
+      border: 1px dashed var(--border-strong);
+      background: rgba(255, 255, 255, 0.02);
       text-align: center;
-      color: #666;
+      color: var(--text-soft);
     }
-    .empty-state-icon { font-size: 32px; margin-bottom: 12px; }
-    .empty-state-text { line-height: 1.5; font-size: 12px; }
 
-    .settings {
-      padding: 14px 16px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      display: none;
+    .empty-state-mark {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(96, 165, 250, 0.18));
+      border: 1px solid rgba(148, 163, 184, 0.18);
     }
-    .settings.open { display: block; }
-    .settings-label {
+
+    .empty-state-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .empty-state-copy {
+      margin-top: 6px;
+      color: var(--text-muted);
+    }
+
+    .deployment-card {
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.01)),
+        rgba(18, 24, 38, 0.82);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .deployment-card.READY {
+      border-color: rgba(34, 197, 94, 0.22);
+    }
+
+    .deployment-card.BUILDING,
+    .deployment-card.QUEUED {
+      border-color: rgba(245, 158, 11, 0.24);
+    }
+
+    .deployment-card.ERROR,
+    .deployment-card.CANCELED {
+      border-color: rgba(249, 115, 22, 0.24);
+    }
+
+    .deployment-main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .deployment-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.03);
+    }
+
+    .status-dot.READY {
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+    }
+
+    .status-dot.BUILDING,
+    .status-dot.QUEUED {
+      background: var(--warn);
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.1);
+    }
+
+    .status-dot.ERROR,
+    .status-dot.CANCELED {
+      background: var(--danger);
+      box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.1);
+    }
+
+    .deployment-name {
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 20px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
       font-size: 10px;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #666;
-      margin-bottom: 6px;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+      white-space: nowrap;
     }
-    .token-row { display: flex; gap: 8px; }
-    .token-input {
-      flex: 1;
-      padding: 6px 10px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 6px;
-      color: #e0e0e0;
-      font-size: 12px;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.15s;
+
+    .provider-pill.vercel {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
     }
-    .token-input:focus { border-color: rgba(255, 255, 255, 0.25); }
-    .token-input::placeholder { color: #555; }
-    .btn {
-      padding: 6px 14px;
-      background: #fff;
-      color: #000;
-      border: none;
-      border-radius: 6px;
+
+    .provider-pill.dokploy {
+      background: var(--accent-blue-soft);
+      border-color: rgba(96, 165, 250, 0.3);
+      color: #bfdbfe;
+    }
+
+    .target-pill.production,
+    .target-pill.Application {
+      background: var(--accent-soft);
+      border-color: rgba(34, 197, 94, 0.24);
+      color: #bbf7d0;
+    }
+
+    .target-pill.preview,
+    .target-pill.Compose,
+    .target-pill.Deploy {
+      background: rgba(14, 165, 233, 0.14);
+      border-color: rgba(14, 165, 233, 0.24);
+      color: #bae6fd;
+    }
+
+    .deploy-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+      color: var(--text-muted);
       font-size: 11px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      transition: opacity 0.15s;
     }
-    .btn:hover { opacity: 0.85; }
-    .token-status { font-size: 11px; color: #666; margin-top: 6px; }
-    .token-status.connected { color: #4caf50; }
-    .settings-hint {
-      font-size: 10px;
-      color: #555;
-      margin-top: 8px;
-      line-height: 1.4;
+
+    .deploy-state {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .deploy-state.READY {
+      color: #86efac;
+    }
+
+    .deploy-state.BUILDING,
+    .deploy-state.QUEUED {
+      color: #fcd34d;
+    }
+
+    .deploy-state.ERROR,
+    .deploy-state.CANCELED {
+      color: #fdba74;
+    }
+
+    .build-timer {
+      color: #facc15;
+      font-family: "JetBrains Mono", "SF Mono", "Menlo", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .deploy-copy {
+      color: var(--text-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deploy-copy.secondary {
+      color: var(--text-muted);
+    }
+
+    .deployment-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+    }
+
+    .action-btn.primary {
+      border-color: rgba(34, 197, 94, 0.32);
+      background: rgba(34, 197, 94, 0.14);
+      color: #dcfce7;
+    }
+
+    .action-btn.primary:hover {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.24);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
     }
 
     .footer {
-      padding: 10px 16px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      font-size: 11px;
+      gap: 12px;
+      padding-top: 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .footer-link {
-      color: #666;
-      cursor: pointer;
-      transition: color 0.12s;
-      background: none;
-      border: none;
-      font: inherit;
-      padding: 0;
-    }
-    .footer-link:hover { color: #e0e0e0; }
 
-    .error-banner {
-      padding: 8px 16px;
-      background: rgba(244, 67, 54, 0.15);
-      color: #f44336;
+    .footer-copy {
+      color: var(--text-muted);
       font-size: 11px;
-      display: none;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .error-banner.show { display: block; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header">
-      <span style="font-size:15px">&#9650;</span>
-      <span>Vercel Deployments</span>
-    </div>
-
-    <div id="error-banner" class="error-banner"></div>
-
-    <div id="last-deploy" class="last-deploy" style="display:none">
-      <div class="last-deploy-label">Last Deployment</div>
-      <div id="last-deploy-time" class="last-deploy-time"></div>
-      <div id="last-deploy-date" class="last-deploy-date"></div>
-    </div>
-
-    <div id="content" class="deployments"></div>
-
-    <div id="settings" class="settings">
-      <div class="settings-label">Vercel API Token</div>
-      <div class="token-row">
-        <input type="password" id="token-input" class="token-input" placeholder="paste token here...">
-        <button id="save-btn" class="btn">Save</button>
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <div class="eyebrow">Unified Monitor</div>
+          <h1 class="title">Deployments</h1>
+          <p class="subtitle">Vercel + Dokploy in one feed.</p>
+        </div>
       </div>
-      <div id="token-status" class="token-status"></div>
-      <div class="settings-hint">Generate at vercel.com &rarr; Settings &rarr; Tokens</div>
+      <div class="header-actions">
+        <button id="filters-btn" class="pill-btn" type="button" aria-expanded="false" aria-controls="filters-panel">Filters</button>
+        <button id="settings-btn" class="pill-btn" type="button" aria-expanded="false" aria-controls="settings">Connections</button>
+      </div>
+    </header>
+
+    <div class="status-row">
+      <div id="top-summary"><strong>0</strong> deployments loaded</div>
+      <div id="top-meta">No filters</div>
     </div>
 
-    <div class="footer">
-      <button id="settings-btn" class="footer-link">Settings</button>
-      <button id="quit-btn" class="footer-link">Quit</button>
-    </div>
+    <div id="error-banner" class="error-banner" role="alert" aria-live="polite"></div>
+
+    <section id="filters-panel" class="popover" aria-label="Filters">
+      <div class="popover-title">Feed Filters</div>
+
+      <label class="sr-only" for="search-input">Search Deployments</label>
+      <div class="search-shell">
+        <div class="search-icon" aria-hidden="true"></div>
+        <input
+          id="search-input"
+          class="search-input"
+          type="search"
+          name="deployment_search"
+          placeholder="Search projects or commits…"
+          autocomplete="off"
+          spellcheck="false">
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">Provider</div>
+        <div class="segmented" aria-label="Filter by Provider">
+          <button class="segment-btn is-active" type="button" data-provider-filter="all" aria-pressed="true">
+            <span>All</span>
+            <span class="segment-count" data-provider-count="all">0</span>
+          </button>
+          <button class="segment-btn" type="button" data-provider-filter="vercel" aria-pressed="false">
+            <span>Vercel</span>
+            <span class="segment-count" data-provider-count="vercel">0</span>
+          </button>
+          <button class="segment-btn" type="button" data-provider-filter="dokploy" aria-pressed="false">
+            <span>Dokploy</span>
+            <span class="segment-count" data-provider-count="dokploy">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">State</div>
+        <div class="segmented" aria-label="Filter by Status">
+          <button class="segment-btn is-active" type="button" data-state-filter="all" aria-pressed="true">
+            <span>All</span>
+            <span class="segment-count" data-state-count="all">0</span>
+          </button>
+          <button class="segment-btn" type="button" data-state-filter="active" aria-pressed="false">
+            <span>Active</span>
+            <span class="segment-count" data-state-count="active">0</span>
+          </button>
+          <button class="segment-btn" type="button" data-state-filter="failed" aria-pressed="false">
+            <span>Failed</span>
+            <span class="segment-count" data-state-count="failed">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="reset-row">
+        <button id="reset-filters-btn" class="reset-btn" type="button">Reset</button>
+      </div>
+    </section>
+
+    <section id="settings" class="popover settings" aria-label="Provider Connections">
+      <div class="popover-title">Connections</div>
+      <p class="popover-copy">Keep providers here, separate from feed filters.</p>
+
+      <form id="vercel-form" class="provider-card" novalidate>
+        <div class="provider-card-head">
+          <div class="provider-heading">
+            <span class="pill provider-pill vercel">Vercel</span>
+          </div>
+          <div id="vercel-connection-state" class="connection-state">Not Connected</div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="vercel-token-input">Access Token</label>
+          <div class="field-row">
+            <div class="input-shell">
+              <input
+                id="vercel-token-input"
+                type="password"
+                name="vercel_token"
+                placeholder="Vercel personal access token…"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="vercel-status">
+            </div>
+            <button id="save-vercel-btn" class="save-btn" type="submit">Save</button>
+          </div>
+        </div>
+
+        <div id="vercel-status" class="token-status" aria-live="polite"></div>
+        <p class="settings-hint">Generate it at vercel.com &gt; Settings &gt; Tokens.</p>
+      </form>
+
+      <form id="dokploy-form" class="provider-card" novalidate>
+        <div class="provider-card-head">
+          <div class="provider-heading">
+            <span class="pill provider-pill dokploy">Dokploy</span>
+          </div>
+          <div id="dokploy-connection-state" class="connection-state">Not Connected</div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="dokploy-url-input">Base URL</label>
+            <div class="input-shell">
+              <input
+                id="dokploy-url-input"
+                type="url"
+                name="dokploy_url"
+                placeholder="https://dokploy.example.com…"
+                autocomplete="url"
+                spellcheck="false"
+                aria-describedby="dokploy-status">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="dokploy-email-input">Email</label>
+            <div class="input-shell">
+              <input
+                id="dokploy-email-input"
+                type="email"
+                name="dokploy_email"
+                placeholder="name@example.com…"
+                autocomplete="email"
+                autocapitalize="off"
+                spellcheck="false"
+                aria-describedby="dokploy-status">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="dokploy-password-input">Password</label>
+            <div class="field-row">
+              <div class="input-shell">
+                <input
+                  id="dokploy-password-input"
+                  type="password"
+                  name="dokploy_password"
+                  placeholder="Dokploy account password…"
+                  autocomplete="current-password"
+                  aria-describedby="dokploy-status">
+              </div>
+              <button id="save-dokploy-btn" class="save-btn" type="submit">Save</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="dokploy-status" class="token-status" aria-live="polite"></div>
+        <p class="settings-hint">Re-save if the Dokploy session expires or login changes.</p>
+      </form>
+    </section>
+
+    <main id="content" class="deployments" aria-label="Deployments List"></main>
+
+    <footer class="footer">
+      <div id="footer-copy" class="footer-copy">No providers connected yet.</div>
+      <button id="quit-btn" class="pill-btn" type="button">Quit</button>
+    </footer>
   </div>
 
   <script>
+    const api = window.deploymentsApi;
+
     const content = document.getElementById('content');
-    const lastDeployEl = document.getElementById('last-deploy');
-    const lastDeployTime = document.getElementById('last-deploy-time');
-    const lastDeployDate = document.getElementById('last-deploy-date');
     const errorBanner = document.getElementById('error-banner');
+    const filtersPanel = document.getElementById('filters-panel');
     const settingsPanel = document.getElementById('settings');
-    const tokenInput = document.getElementById('token-input');
-    const tokenStatusEl = document.getElementById('token-status');
+    const filtersBtn = document.getElementById('filters-btn');
+    const settingsBtn = document.getElementById('settings-btn');
+    const quitBtn = document.getElementById('quit-btn');
+    const resetFiltersBtn = document.getElementById('reset-filters-btn');
+    const searchInput = document.getElementById('search-input');
+    const footerCopy = document.getElementById('footer-copy');
+    const topSummary = document.getElementById('top-summary');
+    const topMeta = document.getElementById('top-meta');
 
-    let currentDeployments = [];
-    let buildTimerInterval = null;
+    const vercelForm = document.getElementById('vercel-form');
+    const vercelTokenInput = document.getElementById('vercel-token-input');
+    const saveVercelBtn = document.getElementById('save-vercel-btn');
+    const vercelStatusEl = document.getElementById('vercel-status');
+    const vercelConnectionState = document.getElementById('vercel-connection-state');
 
-    const STATE_LABELS = {
-      READY: 'Ready', BUILDING: 'Building', QUEUED: 'Queued',
-      ERROR: 'Error', CANCELED: 'Canceled'
+    const dokployForm = document.getElementById('dokploy-form');
+    const dokployUrlInput = document.getElementById('dokploy-url-input');
+    const dokployEmailInput = document.getElementById('dokploy-email-input');
+    const dokployPasswordInput = document.getElementById('dokploy-password-input');
+    const saveDokployBtn = document.getElementById('save-dokploy-btn');
+    const dokployStatusEl = document.getElementById('dokploy-status');
+    const dokployConnectionState = document.getElementById('dokploy-connection-state');
+
+    const providerFilterButtons = Array.from(document.querySelectorAll('[data-provider-filter]'));
+    const stateFilterButtons = Array.from(document.querySelectorAll('[data-state-filter]'));
+
+    const providerCountEls = {
+      all: document.querySelector('[data-provider-count="all"]'),
+      vercel: document.querySelector('[data-provider-count="vercel"]'),
+      dokploy: document.querySelector('[data-provider-count="dokploy"]')
     };
 
-    // ─── Init ───
-    async function init() {
-      const status = await window.vercel.getTokenStatus();
-      if (status) {
-        tokenStatusEl.textContent = 'Connected: ' + status;
-        tokenStatusEl.className = 'token-status connected';
-      } else {
-        settingsPanel.classList.add('open');
-        showSetupState();
-      }
-      const deps = await window.vercel.getDeployments();
-      if (deps.length) renderDeployments(deps);
-    }
+    const stateCountEls = {
+      all: document.querySelector('[data-state-count="all"]'),
+      active: document.querySelector('[data-state-count="active"]'),
+      failed: document.querySelector('[data-state-count="failed"]')
+    };
+
+    const STATE_LABELS = {
+      READY: 'Ready',
+      BUILDING: 'Building',
+      QUEUED: 'Queued',
+      ERROR: 'Error',
+      CANCELED: 'Canceled'
+    };
+
+    const dateFormatter = new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+
+    let buildTimerInterval = null;
+    let allDeployments = [];
+    let currentStatus = { vercel: '', dokploy: '' };
+    let filters = {
+      query: '',
+      provider: 'all',
+      state: 'all'
+    };
+
+    bindEvents();
     init();
 
-    // ─── Events from main process ───
-    window.vercel.onDeployments(function(deps) {
-      errorBanner.classList.remove('show');
-      renderDeployments(deps);
-    });
+    function bindEvents() {
+      searchInput.addEventListener('input', function() {
+        filters.query = searchInput.value.trim().toLowerCase();
+        renderDeployments();
+      });
 
-    window.vercel.onError(function(msg) {
-      errorBanner.textContent = msg;
-      errorBanner.classList.add('show');
-    });
+      providerFilterButtons.forEach(function(button) {
+        button.addEventListener('click', function() {
+          filters.provider = button.dataset.providerFilter;
+          syncFilterButtons();
+          renderDeployments();
+        });
+      });
 
-    window.vercel.onWindowShown(async function() {
-      const deps = await window.vercel.getDeployments();
-      if (deps.length) renderDeployments(deps);
-    });
+      stateFilterButtons.forEach(function(button) {
+        button.addEventListener('click', function() {
+          filters.state = button.dataset.stateFilter;
+          syncFilterButtons();
+          renderDeployments();
+        });
+      });
 
-    // ─── Button handlers ───
-    document.getElementById('save-btn').addEventListener('click', async function() {
-      const token = tokenInput.value.trim();
-      if (!token) return;
-      await window.vercel.saveToken(token);
-      tokenInput.value = '';
-      const status = await window.vercel.getTokenStatus();
-      tokenStatusEl.textContent = 'Connected: ' + status;
-      tokenStatusEl.className = 'token-status connected';
-    });
+      resetFiltersBtn.addEventListener('click', function() {
+        filters = { query: '', provider: 'all', state: 'all' };
+        searchInput.value = '';
+        syncFilterButtons();
+        renderDeployments();
+      });
 
-    document.getElementById('settings-btn').addEventListener('click', function() {
-      settingsPanel.classList.toggle('open');
-    });
+      filtersBtn.addEventListener('click', function() {
+        togglePanel(filtersPanel, filtersBtn, settingsPanel, settingsBtn);
+      });
 
-    document.getElementById('quit-btn').addEventListener('click', function() {
-      window.vercel.quit();
-    });
+      settingsBtn.addEventListener('click', function() {
+        togglePanel(settingsPanel, settingsBtn, filtersPanel, filtersBtn);
+      });
 
-    // ─── DOM Rendering (safe, no innerHTML) ───
-    function showSetupState() {
-      content.replaceChildren();
-      var wrapper = document.createElement('div');
-      wrapper.className = 'empty-state';
-      var icon = document.createElement('div');
-      icon.className = 'empty-state-icon';
-      icon.textContent = '\u25B2';
-      var text = document.createElement('p');
-      text.className = 'empty-state-text';
-      text.textContent = 'Add your Vercel API token below to start monitoring deployments.';
-      wrapper.appendChild(icon);
-      wrapper.appendChild(text);
-      content.appendChild(wrapper);
+      quitBtn.addEventListener('click', function() {
+        api.quit();
+      });
+
+      vercelForm.addEventListener('submit', saveVercelSettings);
+      dokployForm.addEventListener('submit', saveDokploySettings);
+
+      api.onDeployments(function(nextDeployments) {
+        setDeployments(nextDeployments);
+      });
+
+      api.onError(function(message) {
+        if (!message) {
+          hideError();
+          return;
+        }
+        showError(message);
+      });
+
+      api.onWindowShown(async function() {
+        await refreshUI();
+      });
     }
 
-    function renderDeployments(deps) {
-      currentDeployments = deps;
+    async function init() {
+      await refreshUI();
+      syncFilterButtons();
+      syncPanelButton(filtersBtn, filtersPanel);
+      syncPanelButton(settingsBtn, settingsPanel);
+    }
 
-      // Last deployment banner
-      if (deps.length) {
-        lastDeployEl.style.display = '';
-        lastDeployTime.textContent = timeAgo(deps[0].created);
-        lastDeployDate.textContent = formatDate(deps[0].created);
+    async function refreshUI() {
+      const results = await Promise.all([
+        api.getSettingsStatus(),
+        api.getSettingsForm(),
+        api.getDeployments()
+      ]);
+
+      currentStatus = results[0];
+      hydrateSettingsForm(results[1]);
+      updateStatusText(results[1]);
+      setDeployments(results[2]);
+    }
+
+    function hydrateSettingsForm(formState) {
+      dokployUrlInput.value = formState.dokployUrl || '';
+      dokployEmailInput.value = formState.dokployEmail || '';
+      dokployPasswordInput.value = '';
+
+      if (formState.vercelConfigured) {
+        vercelTokenInput.placeholder = 'Token already configured. Paste a new one to replace it…';
+      } else {
+        vercelTokenInput.placeholder = 'Vercel personal access token…';
+      }
+    }
+
+    function updateStatusText(formState) {
+      const vercelConnected = Boolean(currentStatus.vercel);
+      const dokployConnected = Boolean(currentStatus.dokploy);
+
+      vercelForm.classList.toggle('connected', vercelConnected);
+      dokployForm.classList.toggle('connected', dokployConnected);
+
+      vercelConnectionState.textContent = vercelConnected ? 'Connected' : 'Not Connected';
+      dokployConnectionState.textContent = dokployConnected ? 'Connected' : 'Not Connected';
+
+      if (vercelConnected) {
+        vercelStatusEl.textContent = 'Configured: ' + currentStatus.vercel;
+        vercelStatusEl.className = 'token-status connected';
+      } else if (formState && formState.vercelConfigured) {
+        vercelStatusEl.textContent = 'A token is stored. Save again to replace it.';
+        vercelStatusEl.className = 'token-status';
+      } else {
+        vercelStatusEl.textContent = 'No Vercel token saved yet.';
+        vercelStatusEl.className = 'token-status';
       }
 
-      // Clear old build timer
-      if (buildTimerInterval) {
-        clearInterval(buildTimerInterval);
-        buildTimerInterval = null;
+      if (dokployConnected) {
+        dokployStatusEl.textContent = 'Configured: ' + currentStatus.dokploy;
+        dokployStatusEl.className = 'token-status connected';
+      } else if (formState && (formState.dokployUrl || formState.dokployEmail)) {
+        dokployStatusEl.textContent = 'Saved URL and email loaded. Save your password to refresh the session.';
+        dokployStatusEl.className = 'token-status';
+      } else {
+        dokployStatusEl.textContent = 'No Dokploy login saved yet.';
+        dokployStatusEl.className = 'token-status';
       }
 
-      // Build deployment list using safe DOM methods
+      footerCopy.textContent = hasAnyConnection() ? buildFooterSummary() : 'No providers connected yet.';
+    }
+
+    async function saveVercelSettings(event) {
+      event.preventDefault();
+      hideError();
+      setButtonLoading(saveVercelBtn, true, 'Saving…');
+
+      try {
+        await api.saveSettings({
+          vercelToken: vercelTokenInput.value.trim()
+        });
+        vercelTokenInput.value = '';
+        const results = await Promise.all([api.getSettingsStatus(), api.getSettingsForm()]);
+        currentStatus = results[0];
+        hydrateSettingsForm(results[1]);
+        updateStatusText(results[1]);
+      } catch (error) {
+        showError(error.message || 'Failed to save the Vercel token. Check the value and try again.');
+      } finally {
+        setButtonLoading(saveVercelBtn, false, 'Save');
+      }
+    }
+
+    async function saveDokploySettings(event) {
+      event.preventDefault();
+      hideError();
+      setButtonLoading(saveDokployBtn, true, 'Saving…');
+
+      try {
+        await api.saveSettings({
+          dokployUrl: dokployUrlInput.value.trim(),
+          dokployEmail: dokployEmailInput.value.trim(),
+          dokployPassword: dokployPasswordInput.value
+        });
+        dokployPasswordInput.value = '';
+        const results = await Promise.all([api.getSettingsStatus(), api.getSettingsForm()]);
+        currentStatus = results[0];
+        hydrateSettingsForm(results[1]);
+        updateStatusText(results[1]);
+      } catch (error) {
+        showError(error.message || 'Failed to save the Dokploy login. Check the URL, email, and password, then try again.');
+      } finally {
+        setButtonLoading(saveDokployBtn, false, 'Save');
+      }
+    }
+
+    function setButtonLoading(button, isLoading, label) {
+      button.disabled = isLoading;
+      button.textContent = label;
+      button.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+    }
+
+    function togglePanel(panel, button, otherPanel, otherButton) {
+      const shouldOpen = !panel.classList.contains('open');
+
+      panel.classList.toggle('open', shouldOpen);
+      otherPanel.classList.remove('open');
+
+      syncPanelButton(button, panel);
+      syncPanelButton(otherButton, otherPanel);
+    }
+
+    function syncPanelButton(button, panel) {
+      const isOpen = panel.classList.contains('open');
+      button.classList.toggle('is-open', isOpen);
+      button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    function showError(message) {
+      errorBanner.textContent = message;
+      errorBanner.classList.add('show');
+    }
+
+    function hideError() {
+      errorBanner.textContent = '';
+      errorBanner.classList.remove('show');
+    }
+
+    function syncFilterButtons() {
+      providerFilterButtons.forEach(function(button) {
+        const isActive = button.dataset.providerFilter === filters.provider;
+        button.classList.toggle('is-active', isActive);
+        button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+
+      stateFilterButtons.forEach(function(button) {
+        const isActive = button.dataset.stateFilter === filters.state;
+        button.classList.toggle('is-active', isActive);
+        button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+    }
+
+    function setDeployments(nextDeployments) {
+      allDeployments = Array.isArray(nextDeployments) ? nextDeployments.slice() : [];
+      updateFilterCounts();
+      renderDeployments();
+    }
+
+    function updateFilterCounts() {
+      providerCountEls.all.textContent = String(allDeployments.length);
+      providerCountEls.vercel.textContent = String(allDeployments.filter(function(deployment) {
+        return deployment.providerKey === 'vercel';
+      }).length);
+      providerCountEls.dokploy.textContent = String(allDeployments.filter(function(deployment) {
+        return deployment.providerKey === 'dokploy';
+      }).length);
+
+      stateCountEls.all.textContent = String(allDeployments.length);
+      stateCountEls.active.textContent = String(allDeployments.filter(isActiveDeployment).length);
+      stateCountEls.failed.textContent = String(allDeployments.filter(isFailedDeployment).length);
+    }
+
+    function renderDeployments() {
+      const filteredDeployments = getFilteredDeployments();
+      updateTopRow(filteredDeployments);
+
+      stopBuildTimer();
       content.replaceChildren();
 
-      deps.forEach(function(d) {
-        var row = document.createElement('div');
-        row.className = 'deployment';
-
-        // Status dot
-        var dot = document.createElement('div');
-        dot.className = 'status-dot ' + (d.state || '');
-        row.appendChild(dot);
-
-        // Info column
-        var info = document.createElement('div');
-        info.className = 'deploy-info';
-
-        // Name row with environment badge
-        var nameRow = document.createElement('div');
-        nameRow.style.cssText = 'display:flex;align-items:center;gap:6px';
-
-        var name = document.createElement('div');
-        name.className = 'deploy-name';
-        name.textContent = d.name || '';
-        nameRow.appendChild(name);
-
-        // Environment badge — production or preview
-        var envBadge = document.createElement('span');
-        var envType = d.target === 'production' ? 'production' : 'preview';
-        envBadge.className = 'deploy-target ' + envType;
-        envBadge.textContent = envType;
-        nameRow.appendChild(envBadge);
-
-        info.appendChild(nameRow);
-
-        // Meta row: state + time (or build timer)
-        var meta = document.createElement('div');
-        meta.className = 'deploy-meta';
-
-        var stateSpan = document.createElement('span');
-        stateSpan.className = 'deploy-state ' + (d.state || '');
-        stateSpan.textContent = STATE_LABELS[d.state] || d.state || '';
-        meta.appendChild(stateSpan);
-
-        var sep = document.createElement('span');
-        sep.textContent = '\u00B7';
-        meta.appendChild(sep);
-
-        if (d.state === 'BUILDING' || d.state === 'QUEUED') {
-          // Live build timer
-          var timer = document.createElement('span');
-          timer.className = 'build-timer';
-          timer.textContent = formatElapsed(d.created);
-          meta.appendChild(timer);
-
-          // Update every second
-          (function(timerEl, created) {
-            buildTimerInterval = setInterval(function() {
-              timerEl.textContent = formatElapsed(created);
-            }, 1000);
-          })(timer, d.created);
+      if (!allDeployments.length) {
+        if (hasAnyConnection()) {
+          content.appendChild(createEmptyState('No Deployments Yet', 'Your providers are connected. New deploys will appear here automatically.'));
         } else {
-          var timeSpan = document.createElement('span');
-          timeSpan.textContent = timeAgo(d.created);
-          meta.appendChild(timeSpan);
+          settingsPanel.classList.add('open');
+          syncPanelButton(settingsBtn, settingsPanel);
+          content.appendChild(createEmptyState('Connect a Provider', 'Open Connections and add a Vercel token, a Dokploy login, or both.'));
+        }
+        return;
+      }
+
+      if (!filteredDeployments.length) {
+        content.appendChild(createEmptyState('No Matches', 'Try a different search term or reset the current filters.'));
+        return;
+      }
+
+      filteredDeployments.forEach(function(deployment) {
+        content.appendChild(createDeploymentCard(deployment));
+      });
+
+      startBuildTimerIfNeeded();
+      footerCopy.textContent = buildFooterSummary(filteredDeployments.length);
+    }
+
+    function updateTopRow(filteredDeployments) {
+      const total = allDeployments.length;
+      const latest = filteredDeployments[0] || allDeployments[0];
+      topSummary.innerHTML = '<strong>' + filteredDeployments.length + '</strong> of ' + total + ' deployments';
+      topMeta.textContent = latest ? 'Latest ' + timeAgo(latest.created) : 'No deployments yet';
+    }
+
+    function createEmptyState(title, copy) {
+      const wrapper = document.createElement('section');
+      wrapper.className = 'empty-state';
+
+      const mark = document.createElement('div');
+      mark.className = 'empty-state-mark';
+      mark.setAttribute('aria-hidden', 'true');
+
+      const heading = document.createElement('div');
+      heading.className = 'empty-state-title';
+      heading.textContent = title;
+
+      const text = document.createElement('p');
+      text.className = 'empty-state-copy';
+      text.textContent = copy;
+
+      wrapper.appendChild(mark);
+      wrapper.appendChild(heading);
+      wrapper.appendChild(text);
+      return wrapper;
+    }
+
+    function createDeploymentCard(deployment) {
+      const card = document.createElement('article');
+      card.className = 'deployment-card ' + (deployment.state || '');
+
+      const main = document.createElement('div');
+      main.className = 'deployment-main';
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'deployment-name-row';
+
+      const dot = document.createElement('div');
+      dot.className = 'status-dot ' + (deployment.state || '');
+      dot.setAttribute('aria-hidden', 'true');
+      nameRow.appendChild(dot);
+
+      const name = document.createElement('div');
+      name.className = 'deployment-name';
+      name.textContent = deployment.name || 'Deployment';
+      nameRow.appendChild(name);
+
+      const providerPill = document.createElement('span');
+      providerPill.className = 'pill provider-pill ' + (deployment.providerKey || '');
+      providerPill.textContent = deployment.provider || '';
+      nameRow.appendChild(providerPill);
+
+      if (deployment.badgeText) {
+        const targetPill = document.createElement('span');
+        targetPill.className = 'pill target-pill ' + (deployment.badgeTone || deployment.badgeText || '');
+        targetPill.textContent = deployment.badgeText;
+        nameRow.appendChild(targetPill);
+      }
+
+      main.appendChild(nameRow);
+
+      const meta = document.createElement('div');
+      meta.className = 'deploy-meta';
+
+      const state = document.createElement('span');
+      state.className = 'deploy-state ' + (deployment.state || '');
+      state.textContent = STATE_LABELS[deployment.state] || deployment.state || '';
+      meta.appendChild(state);
+
+      const divider = document.createElement('span');
+      divider.textContent = '•';
+      meta.appendChild(divider);
+
+      if (isActiveDeployment(deployment)) {
+        const timer = document.createElement('span');
+        timer.className = 'build-timer';
+        timer.dataset.created = String(deployment.created);
+        timer.textContent = formatElapsed(deployment.created);
+        meta.appendChild(timer);
+      } else {
+        const relative = document.createElement('span');
+        relative.textContent = timeAgo(deployment.created);
+        meta.appendChild(relative);
+      }
+
+      const dividerTwo = document.createElement('span');
+      dividerTwo.textContent = '•';
+      meta.appendChild(dividerTwo);
+
+      const absolute = document.createElement('span');
+      absolute.textContent = formatDate(deployment.created);
+      meta.appendChild(absolute);
+
+      main.appendChild(meta);
+
+      if (deployment.detailText) {
+        const detail = document.createElement('div');
+        detail.className = 'deploy-copy';
+        detail.textContent = deployment.detailText;
+        main.appendChild(detail);
+      }
+
+      if (deployment.subdetailText) {
+        const subdetail = document.createElement('div');
+        subdetail.className = 'deploy-copy secondary';
+        subdetail.textContent = deployment.subdetailText;
+        main.appendChild(subdetail);
+      }
+
+      card.appendChild(main);
+
+      if (deployment.inspectorUrl || deployment.promoteAvailable) {
+        const actions = document.createElement('div');
+        actions.className = 'deployment-actions';
+
+        if (deployment.inspectorUrl) {
+          const openBtn = document.createElement('button');
+          openBtn.className = 'action-btn';
+          openBtn.type = 'button';
+          openBtn.textContent = 'Open Details';
+          openBtn.setAttribute('aria-label', 'Open details for ' + (deployment.name || 'deployment'));
+          openBtn.addEventListener('click', function() {
+            api.openUrl(deployment.inspectorUrl);
+          });
+          actions.appendChild(openBtn);
         }
 
-        info.appendChild(meta);
-
-        // Commit message
-        if (d.meta && d.meta.githubCommitMessage) {
-          var commit = document.createElement('div');
-          commit.className = 'deploy-commit';
-          commit.textContent = d.meta.githubCommitMessage;
-          info.appendChild(commit);
-        }
-
-        // Promote button — only for preview deployments that are READY
-        if (d.state === 'READY' && d.target !== 'production') {
-          var promoteBtn = document.createElement('button');
-          promoteBtn.className = 'promote-btn';
-          promoteBtn.textContent = 'Promote to Production';
-          promoteBtn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            promoteBtn.textContent = 'Promoting...';
-            promoteBtn.classList.add('promoting');
-            window.vercel.promote(d.uid).then(function() {
-              promoteBtn.textContent = 'Promoted!';
-            }).catch(function(err) {
-              promoteBtn.textContent = 'Failed — retry';
-              promoteBtn.classList.remove('promoting');
-              console.error('Promote error:', err);
+        if (deployment.promoteAvailable) {
+          const promoteBtn = document.createElement('button');
+          promoteBtn.className = 'action-btn primary';
+          promoteBtn.type = 'button';
+          promoteBtn.textContent = 'Promote Preview';
+          promoteBtn.addEventListener('click', function() {
+            promoteBtn.disabled = true;
+            promoteBtn.textContent = 'Promoting…';
+            api.promote(deployment.id).then(function() {
+              promoteBtn.textContent = 'Promoted';
+            }).catch(function(error) {
+              promoteBtn.disabled = false;
+              promoteBtn.textContent = 'Promote Preview';
+              showError(error.message || 'Promotion failed. Try again from the latest preview deployment.');
             });
           });
-          info.appendChild(promoteBtn);
+          actions.appendChild(promoteBtn);
         }
 
-        row.appendChild(info);
-
-        // Click row to open in browser
-        row.addEventListener('click', function() {
-          if (d.inspectorUrl) window.vercel.openUrl(d.inspectorUrl);
-        });
-
-        content.appendChild(row);
-      });
-    }
-
-    // ─── Helpers ───
-    function timeAgo(ts) {
-      var s = Math.floor((Date.now() - ts) / 1000);
-      if (s < 60) return 'just now';
-      var m = Math.floor(s / 60);
-      if (m < 60) return m + 'm ago';
-      var h = Math.floor(m / 60);
-      if (h < 24) return h + 'h ago';
-      return Math.floor(h / 24) + 'd ago';
-    }
-
-    function formatDate(ts) {
-      return new Date(ts).toLocaleString('en-US', {
-        month: 'short', day: 'numeric',
-        hour: 'numeric', minute: '2-digit', hour12: true
-      });
-    }
-
-    function formatElapsed(startTs) {
-      var totalSec = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
-      var min = Math.floor(totalSec / 60);
-      var sec = totalSec % 60;
-      return min + ':' + (sec < 10 ? '0' : '') + sec + ' elapsed';
-    }
-
-    // Refresh relative times every 30s
-    setInterval(function() {
-      if (currentDeployments.length) {
-        lastDeployTime.textContent = timeAgo(currentDeployments[0].created);
+        card.appendChild(actions);
       }
-    }, 30000);
+
+      return card;
+    }
+
+    function getFilteredDeployments() {
+      return allDeployments.filter(function(deployment) {
+        if (filters.provider !== 'all' && deployment.providerKey !== filters.provider) {
+          return false;
+        }
+
+        if (!matchesStateFilter(deployment)) {
+          return false;
+        }
+
+        if (!filters.query) {
+          return true;
+        }
+
+        const haystack = [
+          deployment.name,
+          deployment.provider,
+          deployment.badgeText,
+          deployment.detailText,
+          deployment.subdetailText
+        ].join(' ').toLowerCase();
+
+        return haystack.includes(filters.query);
+      });
+    }
+
+    function matchesStateFilter(deployment) {
+      if (filters.state === 'all') {
+        return true;
+      }
+      if (filters.state === 'active') {
+        return isActiveDeployment(deployment);
+      }
+      if (filters.state === 'failed') {
+        return isFailedDeployment(deployment);
+      }
+      return true;
+    }
+
+    function hasAnyConnection() {
+      return Boolean(currentStatus.vercel || currentStatus.dokploy);
+    }
+
+    function isActiveDeployment(deployment) {
+      return deployment.state === 'BUILDING' || deployment.state === 'QUEUED';
+    }
+
+    function isFailedDeployment(deployment) {
+      return deployment.state === 'ERROR' || deployment.state === 'CANCELED';
+    }
+
+    function buildFooterSummary(visibleCount) {
+      const parts = [];
+
+      if (currentStatus.vercel) {
+        parts.push('Vercel');
+      }
+      if (currentStatus.dokploy) {
+        parts.push('Dokploy');
+      }
+
+      const providerLabel = parts.length ? parts.join(' + ') : 'No provider';
+      const countLabel = typeof visibleCount === 'number' ? visibleCount + ' shown' : allDeployments.length + ' total';
+      return providerLabel + ' connected • ' + countLabel;
+    }
+
+    function startBuildTimerIfNeeded() {
+      const timers = content.querySelectorAll('.build-timer');
+      if (!timers.length) {
+        return;
+      }
+
+      buildTimerInterval = setInterval(function() {
+        timers.forEach(function(timer) {
+          timer.textContent = formatElapsed(Number(timer.dataset.created));
+        });
+      }, 1000);
+    }
+
+    function stopBuildTimer() {
+      if (!buildTimerInterval) {
+        return;
+      }
+      clearInterval(buildTimerInterval);
+      buildTimerInterval = null;
+    }
+
+    function timeAgo(timestamp) {
+      const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+      if (seconds < 60) {
+        return 'Just now';
+      }
+
+      const minutes = Math.floor(seconds / 60);
+      if (minutes < 60) {
+        return minutes + 'm ago';
+      }
+
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) {
+        return hours + 'h ago';
+      }
+
+      return Math.floor(hours / 24) + 'd ago';
+    }
+
+    function formatElapsed(timestamp) {
+      const totalSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return minutes + 'm ' + String(seconds).padStart(2, '0') + 's';
+    }
+
+    function formatDate(timestamp) {
+      return dateFormatter.format(new Date(timestamp));
+    }
   </script>
 </body>
 </html>

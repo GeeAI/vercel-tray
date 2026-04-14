@@ -1,7 +1,7 @@
 {
   "name": "vercel-tray",
   "version": "1.0.0",
-  "description": "macOS tray app for Vercel deployment notifications",
+  "description": "macOS tray app for Vercel and Dokploy deployment notifications",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -10,7 +10,7 @@
   },
   "build": {
     "appId": "com.vercel-tray.app",
-    "productName": "Vercel Tray",
+    "productName": "Deployments Tray",
     "mac": {
       "category": "public.app-category.developer-tools"
     }

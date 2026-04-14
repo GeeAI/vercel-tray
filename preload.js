@@ -1,9 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('vercel', {
+contextBridge.exposeInMainWorld('deploymentsApi', {
   getDeployments: () => ipcRenderer.invoke('get-deployments'),
-  getTokenStatus: () => ipcRenderer.invoke('get-token-status'),
-  saveToken: (token) => ipcRenderer.invoke('save-token', token),
+  getSettingsStatus: () => ipcRenderer.invoke('get-settings-status'),
+  getSettingsForm: () => ipcRenderer.invoke('get-settings-form'),
+  saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   promote: (deploymentId) => ipcRenderer.invoke('promote', deploymentId),
   openUrl: (url) => ipcRenderer.invoke('open-url', url),
   quit: () => ipcRenderer.invoke('quit'),
