@@ -5,6 +5,9 @@ const zlib = require('zlib');
 const { execFile } = require('child_process');
 
 const VERCEL_API = 'https://api.vercel.com';
+const NETLIFY_API = 'https://api.netlify.com/api/v1';
+const NETLIFY_SITE_LIMIT = 30;
+const NETLIFY_DEPLOYS_PER_SITE = 3;
 const POLL_MS = 10_000;
 const ICON_SIZE = 32;
 const SOUNDS = {
@@ -14,6 +17,7 @@ const SOUNDS = {
 
 const DEFAULT_SETTINGS = {
   vercelToken: '',
+  netlifyToken: '',
   dokployUrl: '',
   dokployEmail: '',
   dokployPassword: '',
@@ -197,7 +201,7 @@ function positionWindow() {
 }
 
 function hasConfiguredProvider() {
-  return Boolean(settings.vercelToken || (settings.dokployUrl && settings.dokployEmail && settings.dokployPassword));
+  return Boolean(settings.vercelToken || settings.netlifyToken || (settings.dokployUrl && settings.dokployEmail && settings.dokployPassword));
 }
 
 function startPolling() {
@@ -233,6 +237,15 @@ async function poll() {
         allDeployments.push(...vercelDeployments);
       } catch (error) {
         errors.push(`Vercel: ${error.message}`);
+      }
+    }
+
+    if (settings.netlifyToken) {
+      try {
+        const netlifyDeployments = await fetchNetlifyDeployments();
+        allDeployments.push(...netlifyDeployments);
+      } catch (error) {
+        errors.push(`Netlify: ${error.message}`);
       }
     }
 
@@ -285,6 +298,135 @@ function normalizeVercelDeployment(deployment) {
     inspectorUrl: deployment.inspectorUrl || '',
     promoteAvailable: deployment.state === 'READY' && deployment.target !== 'production'
   };
+}
+
+async function fetchNetlifyDeployments() {
+  const sitesRes = await fetch(`${NETLIFY_API}/sites?per_page=100`, {
+    headers: netlifyHeaders()
+  });
+  if (!sitesRes.ok) {
+    const message = await safeErrorMessage(sitesRes);
+    throw new Error(message || `HTTP ${sitesRes.status}`);
+  }
+
+  const sites = await sitesRes.json();
+  if (!Array.isArray(sites)) {
+    throw new Error('Unexpected sites response');
+  }
+
+  const recentSites = sites
+    .slice()
+    .sort((a, b) => netlifySiteTimestamp(b) - netlifySiteTimestamp(a))
+    .slice(0, NETLIFY_SITE_LIMIT);
+
+  const deploymentsBySite = await Promise.all(recentSites.map(async (site) => {
+    const deploysRes = await fetch(`${NETLIFY_API}/sites/${encodeURIComponent(site.id || site.name)}/deploys?per_page=${NETLIFY_DEPLOYS_PER_SITE}`, {
+      headers: netlifyHeaders()
+    });
+    if (!deploysRes.ok) {
+      const message = await safeErrorMessage(deploysRes);
+      throw new Error(`${site.name || site.id}: ${message || `HTTP ${deploysRes.status}`}`);
+    }
+    const deploys = await deploysRes.json();
+    if (!Array.isArray(deploys)) {
+      throw new Error(`${site.name || site.id}: unexpected deploys response`);
+    }
+    return deploys.map((deployment) => normalizeNetlifyDeployment(site, deployment)).filter(Boolean);
+  }));
+
+  return deploymentsBySite
+    .flat()
+    .sort((a, b) => b.created - a.created)
+    .slice(0, 20);
+}
+
+function netlifyHeaders() {
+  return {
+    Accept: 'application/json',
+    Authorization: `Bearer ${settings.netlifyToken}`,
+    'User-Agent': 'vercel-tray'
+  };
+}
+
+function netlifySiteTimestamp(site) {
+  return Date.parse(site.updated_at || site.created_at || '') || 0;
+}
+
+function normalizeNetlifyDeployment(site, deployment) {
+  const state = mapNetlifyState(deployment.state);
+  const created = Date.parse(deployment.created_at || deployment.updated_at || '') || Date.now();
+  const name = deployment.name || deployment.site_name || site.name || 'Netlify deployment';
+  const badgeText = getNetlifyBadgeText(deployment);
+  const detailText = getNetlifyDetailText(deployment);
+  const subdetailText = getNetlifySubdetailText(deployment, badgeText);
+
+  return {
+    id: `netlify:${deployment.id}`,
+    provider: 'Netlify',
+    providerKey: 'netlify',
+    sourceId: deployment.id,
+    name,
+    state,
+    created,
+    badgeText,
+    badgeTone: badgeText === 'production' ? 'production' : 'preview',
+    detailText,
+    subdetailText: subdetailText === detailText ? '' : subdetailText,
+    inspectorUrl: getNetlifyInspectorUrl(site, deployment),
+    promoteAvailable: false
+  };
+}
+
+function mapNetlifyState(state) {
+  switch (String(state || '').toLowerCase()) {
+    case 'ready':
+    case 'old':
+    case 'current':
+    case 'published':
+      return 'READY';
+    case 'error':
+    case 'failed':
+      return 'ERROR';
+    case 'canceled':
+    case 'cancelled':
+    case 'skipped':
+      return 'CANCELED';
+    default:
+      return 'BUILDING';
+  }
+}
+
+function getNetlifyBadgeText(deployment) {
+  const context = String(deployment.context || '').toLowerCase();
+  if (context === 'production') {
+    return 'production';
+  }
+  return deployment.branch || deployment.context || 'deploy';
+}
+
+function getNetlifyDetailText(deployment) {
+  return deployment.title || deployment.commit_message || deployment.summary?.message || '';
+}
+
+function getNetlifySubdetailText(deployment, badgeText) {
+  const parts = [
+    deployment.context,
+    deployment.branch,
+    deployment.commit_ref ? deployment.commit_ref.slice(0, 7) : ''
+  ].filter(Boolean);
+
+  return parts
+    .filter((part, index) => parts.indexOf(part) === index)
+    .filter((part) => part !== badgeText)
+    .join(' • ');
+}
+
+function getNetlifyInspectorUrl(site, deployment) {
+  const siteName = site.name || deployment.name || deployment.site_name;
+  if (siteName && deployment.id) {
+    return `https://app.netlify.com/sites/${encodeURIComponent(siteName)}/deploys/${deployment.id}`;
+  }
+  return deployment.deploy_ssl_url || deployment.deploy_url || deployment.ssl_url || deployment.url || '';
 }
 
 async function fetchDokployDeployments() {
@@ -512,6 +654,7 @@ ipcMain.handle('get-deployments', () => deployments);
 
 ipcMain.handle('get-settings-status', () => ({
   vercel: settings.vercelToken ? `••••${settings.vercelToken.slice(-4)}` : '',
+  netlify: settings.netlifyToken ? `••••${settings.netlifyToken.slice(-4)}` : '',
   dokploy: settings.dokployUrl && settings.dokployEmail
     ? `${safeHost(settings.dokployUrl)} • ${settings.dokployEmail}`
     : ''
@@ -519,6 +662,7 @@ ipcMain.handle('get-settings-status', () => ({
 
 ipcMain.handle('get-settings-form', () => ({
   vercelConfigured: Boolean(settings.vercelToken),
+  netlifyConfigured: Boolean(settings.netlifyToken),
   dokployUrl: settings.dokployUrl || '',
   dokployEmail: settings.dokployEmail || '',
   dokployConfigured: Boolean(settings.dokployUrl && settings.dokployEmail && settings.dokployPassword)
@@ -582,6 +726,7 @@ function normalizeSettings(currentSettings, updates) {
   }
 
   merged.vercelToken = (merged.vercelToken || '').trim();
+  merged.netlifyToken = (merged.netlifyToken || '').trim();
   merged.dokployEmail = (merged.dokployEmail || '').trim();
   merged.dokployPassword = merged.dokployPassword || '';
   merged.dokployUrl = merged.dokployUrl || '';

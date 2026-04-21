@@ -683,6 +683,12 @@
       color: #bfdbfe;
     }
 
+    .provider-pill.netlify {
+      background: rgba(37, 204, 153, 0.16);
+      border-color: rgba(37, 204, 153, 0.3);
+      color: #a7f3d0;
+    }
+
     .target-pill.production,
     .target-pill.Application {
       background: var(--accent-soft);
@@ -825,7 +831,7 @@
         <div>
           <div class="eyebrow">Unified Monitor</div>
           <h1 class="title">Deployments</h1>
-          <p class="subtitle">Vercel + Dokploy in one feed.</p>
+          <p class="subtitle">Vercel + Netlify + Dokploy in one feed.</p>
         </div>
       </div>
       <div class="header-actions">
@@ -867,6 +873,10 @@
           <button class="segment-btn" type="button" data-provider-filter="vercel" aria-pressed="false">
             <span>Vercel</span>
             <span class="segment-count" data-provider-count="vercel">0</span>
+          </button>
+          <button class="segment-btn" type="button" data-provider-filter="netlify" aria-pressed="false">
+            <span>Netlify</span>
+            <span class="segment-count" data-provider-count="netlify">0</span>
           </button>
           <button class="segment-btn" type="button" data-provider-filter="dokploy" aria-pressed="false">
             <span>Dokploy</span>
@@ -929,6 +939,35 @@
 
         <div id="vercel-status" class="token-status" aria-live="polite"></div>
         <p class="settings-hint">Generate it at vercel.com &gt; Settings &gt; Tokens.</p>
+      </form>
+
+      <form id="netlify-form" class="provider-card" novalidate>
+        <div class="provider-card-head">
+          <div class="provider-heading">
+            <span class="pill provider-pill netlify">Netlify</span>
+          </div>
+          <div id="netlify-connection-state" class="connection-state">Not Connected</div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="netlify-token-input">Personal Access Token</label>
+          <div class="field-row">
+            <div class="input-shell">
+              <input
+                id="netlify-token-input"
+                type="password"
+                name="netlify_token"
+                placeholder="Netlify personal access token…"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="netlify-status">
+            </div>
+            <button id="save-netlify-btn" class="save-btn" type="submit">Save</button>
+          </div>
+        </div>
+
+        <div id="netlify-status" class="token-status" aria-live="polite"></div>
+        <p class="settings-hint">Generate it at app.netlify.com &gt; User settings &gt; Applications.</p>
       </form>
 
       <form id="dokploy-form" class="provider-card" novalidate>
@@ -1021,6 +1060,12 @@
     const vercelStatusEl = document.getElementById('vercel-status');
     const vercelConnectionState = document.getElementById('vercel-connection-state');
 
+    const netlifyForm = document.getElementById('netlify-form');
+    const netlifyTokenInput = document.getElementById('netlify-token-input');
+    const saveNetlifyBtn = document.getElementById('save-netlify-btn');
+    const netlifyStatusEl = document.getElementById('netlify-status');
+    const netlifyConnectionState = document.getElementById('netlify-connection-state');
+
     const dokployForm = document.getElementById('dokploy-form');
     const dokployUrlInput = document.getElementById('dokploy-url-input');
     const dokployEmailInput = document.getElementById('dokploy-email-input');
@@ -1035,6 +1080,7 @@
     const providerCountEls = {
       all: document.querySelector('[data-provider-count="all"]'),
       vercel: document.querySelector('[data-provider-count="vercel"]'),
+      netlify: document.querySelector('[data-provider-count="netlify"]'),
       dokploy: document.querySelector('[data-provider-count="dokploy"]')
     };
 
@@ -1061,7 +1107,7 @@
 
     let buildTimerInterval = null;
     let allDeployments = [];
-    let currentStatus = { vercel: '', dokploy: '' };
+    let currentStatus = { vercel: '', netlify: '', dokploy: '' };
     let filters = {
       query: '',
       provider: 'all',
@@ -1113,6 +1159,7 @@
       });
 
       vercelForm.addEventListener('submit', saveVercelSettings);
+      netlifyForm.addEventListener('submit', saveNetlifySettings);
       dokployForm.addEventListener('submit', saveDokploySettings);
 
       api.onDeployments(function(nextDeployments) {
@@ -1162,16 +1209,25 @@
       } else {
         vercelTokenInput.placeholder = 'Vercel personal access token…';
       }
+
+      if (formState.netlifyConfigured) {
+        netlifyTokenInput.placeholder = 'Token already configured. Paste a new one to replace it…';
+      } else {
+        netlifyTokenInput.placeholder = 'Netlify personal access token…';
+      }
     }
 
     function updateStatusText(formState) {
       const vercelConnected = Boolean(currentStatus.vercel);
+      const netlifyConnected = Boolean(currentStatus.netlify);
       const dokployConnected = Boolean(currentStatus.dokploy);
 
       vercelForm.classList.toggle('connected', vercelConnected);
+      netlifyForm.classList.toggle('connected', netlifyConnected);
       dokployForm.classList.toggle('connected', dokployConnected);
 
       vercelConnectionState.textContent = vercelConnected ? 'Connected' : 'Not Connected';
+      netlifyConnectionState.textContent = netlifyConnected ? 'Connected' : 'Not Connected';
       dokployConnectionState.textContent = dokployConnected ? 'Connected' : 'Not Connected';
 
       if (vercelConnected) {
@@ -1183,6 +1239,17 @@
       } else {
         vercelStatusEl.textContent = 'No Vercel token saved yet.';
         vercelStatusEl.className = 'token-status';
+      }
+
+      if (netlifyConnected) {
+        netlifyStatusEl.textContent = 'Configured: ' + currentStatus.netlify;
+        netlifyStatusEl.className = 'token-status connected';
+      } else if (formState && formState.netlifyConfigured) {
+        netlifyStatusEl.textContent = 'A token is stored. Save again to replace it.';
+        netlifyStatusEl.className = 'token-status';
+      } else {
+        netlifyStatusEl.textContent = 'No Netlify token saved yet.';
+        netlifyStatusEl.className = 'token-status';
       }
 
       if (dokployConnected) {
@@ -1217,6 +1284,27 @@
         showError(error.message || 'Failed to save the Vercel token. Check the value and try again.');
       } finally {
         setButtonLoading(saveVercelBtn, false, 'Save');
+      }
+    }
+
+    async function saveNetlifySettings(event) {
+      event.preventDefault();
+      hideError();
+      setButtonLoading(saveNetlifyBtn, true, 'Saving…');
+
+      try {
+        await api.saveSettings({
+          netlifyToken: netlifyTokenInput.value.trim()
+        });
+        netlifyTokenInput.value = '';
+        const results = await Promise.all([api.getSettingsStatus(), api.getSettingsForm()]);
+        currentStatus = results[0];
+        hydrateSettingsForm(results[1]);
+        updateStatusText(results[1]);
+      } catch (error) {
+        showError(error.message || 'Failed to save the Netlify token. Check the value and try again.');
+      } finally {
+        setButtonLoading(saveNetlifyBtn, false, 'Save');
       }
     }
 
@@ -1300,6 +1388,9 @@
       providerCountEls.vercel.textContent = String(allDeployments.filter(function(deployment) {
         return deployment.providerKey === 'vercel';
       }).length);
+      providerCountEls.netlify.textContent = String(allDeployments.filter(function(deployment) {
+        return deployment.providerKey === 'netlify';
+      }).length);
       providerCountEls.dokploy.textContent = String(allDeployments.filter(function(deployment) {
         return deployment.providerKey === 'dokploy';
       }).length);
@@ -1322,7 +1413,7 @@
         } else {
           settingsPanel.classList.add('open');
           syncPanelButton(settingsBtn, settingsPanel);
-          content.appendChild(createEmptyState('Connect a Provider', 'Open Connections and add a Vercel token, a Dokploy login, or both.'));
+          content.appendChild(createEmptyState('Connect a Provider', 'Open Connections and add a Vercel token, Netlify token, Dokploy login, or any combination.'));
         }
         return;
       }
@@ -1534,7 +1625,7 @@
     }
 
     function hasAnyConnection() {
-      return Boolean(currentStatus.vercel || currentStatus.dokploy);
+      return Boolean(currentStatus.vercel || currentStatus.netlify || currentStatus.dokploy);
     }
 
     function isActiveDeployment(deployment) {
@@ -1550,6 +1641,9 @@
 
       if (currentStatus.vercel) {
         parts.push('Vercel');
+      }
+      if (currentStatus.netlify) {
+        parts.push('Netlify');
       }
       if (currentStatus.dokploy) {
         parts.push('Dokploy');

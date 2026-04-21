@@ -1,17 +1,18 @@
 # Vercel Tray
 
-A lightweight macOS menu bar app that monitors deployments from both Vercel and Dokploy in real time. It keeps the original Vercel flow and adds Dokploy as a second provider, with instant notifications when deployments succeed or fail.
+A lightweight macOS menu bar app that monitors deployments from Vercel, Netlify, and Dokploy in real time, with instant notifications when deployments succeed or fail.
 
 ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
 ![Electron](https://img.shields.io/badge/built%20with-Electron-47848f)
 
 ## Features
 
-- Real-time polling for Vercel and Dokploy deployments every 10 seconds
+- Real-time polling for Vercel, Netlify, and Dokploy deployments every 10 seconds
 - macOS notifications with success and failure sounds
 - Single merged deployment feed sorted by most recent activity
-- Provider badges so Vercel and Dokploy deployments are easy to distinguish
+- Provider badges so Vercel, Netlify, and Dokploy deployments are easy to distinguish
 - Vercel preview promotion still available from the tray
+- Netlify deploy monitoring with personal access token authentication
 - Dokploy login via normal email/password session, no API key required
 - Zero runtime dependencies for tray icons
 
@@ -21,6 +22,12 @@ A lightweight macOS menu bar app that monitors deployments from both Vercel and 
 
 1. Generate a token at [vercel.com/account/tokens](https://vercel.com/account/tokens)
 2. Open the tray window and paste it into the Vercel section
+
+### Netlify
+
+1. Generate a personal access token from Netlify user settings, under Applications
+2. Open the tray window and paste it into the Netlify section
+3. The app loads your sites, polls recent deploys for the most recently updated sites, and merges them into the deployment feed
 
 ### Dokploy
 
@@ -70,6 +77,7 @@ Settings are stored in:
 Stored settings currently include:
 
 - `vercelToken`
+- `netlifyToken`
 - `dokployUrl`
 - `dokployEmail`
 - `dokployPassword`
