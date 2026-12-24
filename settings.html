@@ -36,6 +36,7 @@
 .sw-switch { appearance:none; -webkit-appearance:none; width:36px; height:20px; border-radius:10px; background:var(--off); position:relative; flex:none; transition:background .15s; }
 .sw-switch::after { content:""; position:absolute; top:2px; left:2px; width:20px; height:16px; border-radius:8px; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:transform .15s; }
 .sw-switch:checked { background:var(--accent); } .sw-switch:checked::after { transform:translateX(12px); }
+.sw-switch:disabled { opacity:.45; }
 .sw-mono { width:20px; height:20px; border-radius:5px; background:var(--mono); display:grid; place-items:center; font-size:11px; line-height:1; font-weight:600; flex:none; }
 .sw-note { font-size:12px; line-height:16px; color:var(--dim); padding:0 0 0 12px; text-wrap:pretty; }
 .sw-acts { display:flex; align-items:center; gap:8px; padding:0 12px 10px; } .sw .sw-acts p { flex:1; font-size:12px; line-height:16px; }

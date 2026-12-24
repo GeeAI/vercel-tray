@@ -71,12 +71,21 @@ Troubleshooting:
 - The app keeps retrying and recovers on its own. After a gap of more than 5 minutes, deployments that finished in the meantime appear in the feed without a notification
 - A Dokploy problem does not affect Vercel or Netlify
 
-## Usage
+## Install
+
+Build the app, then drag it from the disk image to Applications and open it from there:
 
 ```bash
 npm install
-npm start
+npm run build
+open dist/*.dmg
 ```
+
+It then opens by itself each time you log in to your Mac. You can turn this off in **Settings… > General**.
+
+To run it from source while developing, use `npm start`. Opening at login does not work in that mode.
+
+## Usage
 
 The menu bar item is a small shape and a time. When several apply, the first in this list is shown:
 
@@ -94,7 +103,7 @@ Click it to open the feed. Click a provider to show only its deployments, and cl
 
 Open **Settings… > General**:
 
-- Turn on **Open at login** to register Deployments Tray as a macOS login item.
+- **Open at login** is on by default. It needs the installed app in Applications, not `npm start` or the disk image.
 - Turn on **Deployment notifications** to allow deployment success/failure alerts.
 - Click **Send** next to **Test alert** once after installing the app. macOS may show the notification permission prompt the first time.
 

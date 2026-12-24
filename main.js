@@ -74,9 +74,15 @@ function init() {
   startPolling();
 }
 
+// macOS registers the running .app. From source that is the bare Electron app, and from a disk image
+// or a quarantined download it is a temporary path, so neither would open Deployments Tray at login.
+function canOpenAtLogin() {
+  return app.isPackaged && !/^\/Volumes\/|\/AppTranslocation\//.test(app.getPath('exe'));
+}
+
 function syncOpenAtLogin() {
   app.setLoginItemSettings({
-    openAtLogin: settings.openAtLogin !== false,
+    openAtLogin: canOpenAtLogin() && settings.openAtLogin !== false,
     openAsHidden: true
   });
 }
@@ -913,6 +919,7 @@ ipcMain.handle('get-settings', () => ({
     passwordSaved: Boolean(settings.dokployPassword)
   },
   openAtLogin: app.getLoginItemSettings().openAtLogin,
+  openAtLoginSupported: canOpenAtLogin(),
   notificationsEnabled: settings.notificationsEnabled !== false,
   notificationsSupported: Notification.isSupported()
 }));

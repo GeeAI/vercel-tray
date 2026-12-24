@@ -98,18 +98,19 @@ function renderNavItem([key, name]) {
 }
 
 function renderGeneral() {
-  const toggle = (id, label, field, detail) => h('div', { class: 'sw-row' },
+  const toggle = (id, label, field, supported, detail) => h('div', { class: 'sw-row' },
     h('label', { class: 'sw-label', for: id }, label, detail ? h('span', { class: 'sw-sub' }, detail) : null),
     h('input', {
       class: 'sw-switch', id, type: 'checkbox', role: 'switch', checked: settings[field],
-      disabled: field === 'notificationsEnabled' && !settings.notificationsSupported,
+      disabled: !supported,
       onchange: (event) => saveToggle(field, event.target.checked)
     }));
   return [
     h('header', { class: 'sw-head' }, h('h1', {}, 'General')),
     h('div', { class: 'sw-group' },
-      toggle('login', 'Open at login', 'openAtLogin'),
-      toggle('notify', 'Deployment notifications', 'notificationsEnabled', 'When a deployment finishes or fails'),
+      toggle('login', 'Open at login', 'openAtLogin', settings.openAtLoginSupported,
+        settings.openAtLoginSupported ? '' : 'Needs the installed app in your Applications folder'),
+      toggle('notify', 'Deployment notifications', 'notificationsEnabled', settings.notificationsSupported, 'When a deployment finishes or fails'),
       h('div', { class: 'sw-row' }, h('span', { class: 'sw-label' }, 'Test alert'),
         h('span', { class: 'sw-status sw-dim', role: 'status' }, sent),
         button('test', 'Send', sendTest, { 'aria-label': 'Send test alert', disabled: !settings.notificationsEnabled || !settings.notificationsSupported }))),
