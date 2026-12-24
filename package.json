@@ -2,17 +2,32 @@
   "name": "vercel-tray",
   "version": "1.0.0",
   "description": "macOS tray app for Vercel, Netlify, and Dokploy deployment notifications",
+  "author": "Ayman Elyahmidi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/GeeAI/vercel-tray.git"
+  },
+  "homepage": "https://github.com/GeeAI/vercel-tray#readme",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --mac dmg",
+    "build": "npm run icon && electron-builder --mac dmg",
+    "build:mac": "npm run build",
+    "release:mac": "npm run icon && electron-builder --mac dmg --publish never",
+    "icon": "node scripts/generate-icon.js",
     "rebuild": "npm run build && open dist/"
   },
   "build": {
-    "appId": "com.vercel-tray.app",
+    "appId": "com.geeai.verceltray",
     "productName": "Deployments Tray",
     "mac": {
-      "category": "public.app-category.developer-tools"
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.icns",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
     }
   },
   "devDependencies": {
