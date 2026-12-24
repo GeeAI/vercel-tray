@@ -5,6 +5,11 @@ A lightweight macOS menu bar app that monitors deployments from Vercel, Netlify,
 ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
 ![Electron](https://img.shields.io/badge/built%20with-Electron-47848f)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/tray-dark.png">
+  <img src="docs/tray-light.png" width="340" alt="The tray panel: provider status at the top, then search and the list of recent deployments">
+</picture>
+
 ## Features
 
 - Real-time polling for Vercel, Netlify, and Dokploy deployments every 10 seconds
@@ -18,6 +23,11 @@ A lightweight macOS menu bar app that monitors deployments from Vercel, Netlify,
 - Zero runtime dependencies for tray icons
 
 ## Provider Setup
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/settings-dark.png">
+  <img src="docs/settings-light.png" width="592" alt="The settings window on the Dokploy page, signed in with an API key">
+</picture>
 
 ### Vercel
 
@@ -108,6 +118,7 @@ vercel-tray/
 ├── settings.js
 ├── ui.js            # helpers shared by both windows
 ├── package.json
+├── docs/            # README screenshots
 └── README.md
 ```
 
